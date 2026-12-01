@@ -6,7 +6,16 @@ import os
 from pathlib import Path
 from typing import List, Tuple, Set
 from ..models import Node, Link
-from .base import get_dir_size_and_mtime, format_size, calculate_age_and_status, size_to_radius
+from .base import (
+    get_dir_size_and_mtime,
+    format_size,
+    calculate_age_and_status,
+    size_to_radius,
+    get_path_install_ts,
+    get_git_first_commit_ts,
+    format_timestamp,
+)
+from .node_scanner import get_node_installed_packages
 
 def detect_project_details(proj_dir: Path) -> Tuple[bool, str, str, str]:
     """Detects whether a directory is a software project, and infers category and role."""
@@ -82,6 +91,40 @@ def detect_project_details(proj_dir: Path) -> Tuple[bool, str, str, str]:
 
     return is_project, cat, notes, primary_runtime
 
+def _build_project_node(proj_dir: Path, p_cat: str, p_notes: str) -> Node:
+    """Creates a project Node with install timestamp forensics and npm package inventory."""
+    p_id = f"project:{proj_dir.name}"
+    size_bytes, mtime = get_dir_size_and_mtime(proj_dir, max_depth=2)
+    date_str, days, status = calculate_age_and_status(mtime)
+
+    git_ts = get_git_first_commit_ts(proj_dir)
+    if git_ts:
+        inst_ts, inst_src = git_ts, "git-history"
+    else:
+        inst_ts, inst_src = get_path_install_ts(proj_dir)
+    inst_date, _ = format_timestamp(inst_ts)
+
+    node_pkgs = get_node_installed_packages(proj_dir) if (proj_dir / "node_modules").is_dir() else []
+
+    return Node(
+        id=p_id,
+        name=f"{proj_dir.name} Workspace",
+        category=p_cat,
+        type="project",
+        path=str(proj_dir),
+        size_bytes=size_bytes,
+        size_human=format_size(size_bytes),
+        last_used=date_str,
+        days_inactive=days,
+        status=status,
+        notes=p_notes,
+        val=size_to_radius(size_bytes),
+        installed_packages=node_pkgs,
+        installed_at=inst_date,
+        installed_ts=inst_ts,
+        install_source=inst_src,
+    )
+
 def scan_projects(home: Path) -> Tuple[List[Node], List[Link]]:
     nodes: List[Node] = []
     links: List[Link] = []
@@ -110,27 +153,11 @@ def scan_projects(home: Path) -> Tuple[List[Node], List[Link]]:
             resolved = str(sdir.resolve())
             if is_proj and resolved not in seen_paths:
                 seen_paths.add(resolved)
-                p_id = f"project:{sdir.name}"
-                size_bytes, mtime = get_dir_size_and_mtime(sdir, max_depth=2)
-                date_str, days, status = calculate_age_and_status(mtime)
-
-                nodes.append(Node(
-                    id=p_id,
-                    name=f"{sdir.name} Workspace",
-                    category=p_cat,
-                    type="project",
-                    path=str(sdir),
-                    size_bytes=size_bytes,
-                    size_human=format_size(size_bytes),
-                    last_used=date_str,
-                    days_inactive=days,
-                    status=status,
-                    notes=p_notes,
-                    val=size_to_radius(size_bytes)
-                ))
+                p_node = _build_project_node(sdir, p_cat, p_notes)
+                nodes.append(p_node)
                 links.append(Link(
                     source=p_runtime,
-                    target=p_id,
+                    target=p_node.id,
                     relationship="Runtime Host",
                     description=f"{p_runtime.replace('runtime:', '').capitalize()} executes {sdir.name} workspace"
                 ))
@@ -146,24 +173,9 @@ def scan_projects(home: Path) -> Tuple[List[Node], List[Link]]:
                     is_proj, p_cat, p_notes, p_runtime = detect_project_details(item)
                     if is_proj:
                         seen_paths.add(resolved)
-                        p_id = f"project:{item.name}"
-                        size_bytes, mtime = get_dir_size_and_mtime(item, max_depth=2)
-                        date_str, days, status = calculate_age_and_status(mtime)
-
-                        nodes.append(Node(
-                            id=p_id,
-                            name=f"{item.name} Workspace",
-                            category=p_cat,
-                            type="project",
-                            path=str(item),
-                            size_bytes=size_bytes,
-                            size_human=format_size(size_bytes),
-                            last_used=date_str,
-                            days_inactive=days,
-                            status=status,
-                            notes=p_notes,
-                            val=size_to_radius(size_bytes)
-                        ))
+                        p_node = _build_project_node(item, p_cat, p_notes)
+                        p_id = p_node.id
+                        nodes.append(p_node)
                         links.append(Link(
                             source=p_runtime,
                             target=p_id,

@@ -7,7 +7,15 @@ import subprocess
 from pathlib import Path
 from typing import List, Tuple
 from ..models import Node, Link
-from .base import get_dir_size_and_mtime, format_size, calculate_age_and_status, size_to_radius
+from .base import (
+    get_dir_size_and_mtime,
+    format_size,
+    calculate_age_and_status,
+    size_to_radius,
+    get_path_install_ts,
+    format_timestamp,
+    parse_apt_install_times,
+)
 
 def get_fast_size(p: Path) -> int:
     """Attempts fast size measurement via du, falls back to controlled os.walk."""
@@ -156,15 +164,24 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
         ))
 
         # Snap Applications & Wine
+        apt_times = parse_apt_install_times()
         try:
-            res = subprocess.run(["snap", "list"], capture_output=True, text=True)
+            res = subprocess.run(["snap", "list"], capture_output=True, text=True, timeout=3)
             if res.returncode == 0:
                 snap_lines = [l.split() for l in res.stdout.strip().split("\n")[1:] if l]
                 snap_names = [parts[0] for parts in snap_lines if parts]
 
+                def _snap_ts(sname: str):
+                    cur = Path("/snap") / sname / "current"
+                    if cur.exists():
+                        return get_path_install_ts(cur)
+                    return get_path_install_ts(Path("/snap") / sname)
+
                 wine_runtimes = [n for n in snap_names if "wine" in n]
                 if wine_runtimes:
                     wine_cluster_id = "snap-runtime:wine"
+                    w_ts, w_src = _snap_ts(wine_runtimes[0])
+                    w_date, _ = format_timestamp(w_ts)
                     nodes.append(Node(
                         id=wine_cluster_id,
                         name=f"Wine Runtimes ({len(wine_runtimes)} layers)",
@@ -178,7 +195,10 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
                         status="active",
                         uninstall_cmd="sudo snap remove " + " ".join(wine_runtimes[:2]),
                         notes=f"Windows binary compatibility layers: {', '.join(wine_runtimes[:3])}...",
-                        val=26.0
+                        val=26.0,
+                        installed_at=w_date,
+                        installed_ts=w_ts,
+                        install_source=w_src,
                     ))
                     links.append(Link(
                         source=snap_rt_id,
@@ -189,6 +209,8 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
 
                 if "notepad-plus-plus" in snap_names:
                     npp_id = "snap:notepad-plus-plus"
+                    n_ts, n_src = _snap_ts("notepad-plus-plus")
+                    n_date, _ = format_timestamp(n_ts)
                     nodes.append(Node(
                         id=npp_id,
                         name="Notepad++ (Snap)",
@@ -202,7 +224,10 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
                         status="active",
                         uninstall_cmd="sudo snap remove notepad-plus-plus",
                         notes="Text editor running via Wine translation layer in Snap container",
-                        val=12.0
+                        val=12.0,
+                        installed_at=n_date,
+                        installed_ts=n_ts,
+                        install_source=n_src,
                     ))
                     if wine_runtimes:
                         links.append(Link(
@@ -214,6 +239,8 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
 
                 if "steam" in snap_names:
                     steam_id = "snap:steam"
+                    s_ts, s_src = _snap_ts("steam")
+                    s_date, _ = format_timestamp(s_ts)
                     nodes.append(Node(
                         id=steam_id,
                         name="Steam Gaming Client",
@@ -227,7 +254,10 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
                         status="active",
                         uninstall_cmd="sudo snap remove steam",
                         notes="Steam client (uses gaming-graphics-core24 & mesa-2404)",
-                        val=22.0
+                        val=22.0,
+                        installed_at=s_date,
+                        installed_ts=s_ts,
+                        install_source=s_src,
                     ))
                     links.append(Link(
                         source=snap_rt_id,
@@ -239,6 +269,8 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
                 for media_app, size_str, mb_val in [("gimp", "GIMP Image Editor", 450), ("vlc", "VLC Media Player", 380)]:
                     if media_app in snap_names:
                         m_id = f"snap:{media_app}"
+                        m_ts, m_src = _snap_ts(media_app)
+                        m_date, _ = format_timestamp(m_ts)
                         nodes.append(Node(
                             id=m_id,
                             name=size_str,
@@ -252,7 +284,10 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
                             status="inactive",
                             uninstall_cmd=f"sudo snap remove {media_app}",
                             notes="Desktop application via Snap",
-                            val=15.0
+                            val=15.0,
+                            installed_at=m_date,
+                            installed_ts=m_ts,
+                            install_source=m_src,
                         ))
                         links.append(Link(
                             source=snap_rt_id,
@@ -289,6 +324,8 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
                 break
 
         latex_id = "suite:latex"
+        l_ts, l_src = apt_times.get("texlive-xetex") or apt_times.get("texmaker") or get_path_install_ts(Path("/usr/bin/xelatex"))
+        l_date, _ = format_timestamp(l_ts)
         nodes.append(Node(
             id=latex_id,
             name="LaTeX Suite (XeTeX & Texmaker)",
@@ -301,7 +338,10 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
             days_inactive=1,
             status="active",
             notes="Document typesetting engine used for CVs and academic papers",
-            val=18.0
+            val=18.0,
+            installed_at=l_date,
+            installed_ts=l_ts,
+            install_source=l_src,
         ))
         links.append(Link(
             source=apt_rt_id,
@@ -311,6 +351,8 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
         ))
 
         docker_id = "suite:docker"
+        d_ts, d_src = apt_times.get("docker-ce") or apt_times.get("docker.io") or get_path_install_ts(Path("/usr/bin/docker"))
+        d_date, _ = format_timestamp(d_ts)
         nodes.append(Node(
             id=docker_id,
             name="Docker Engine & Compose",
@@ -323,7 +365,10 @@ def scan_system(home: Path) -> Tuple[List[Node], List[Link]]:
             days_inactive=2,
             status="active",
             notes="Container virtualization platform",
-            val=16.0
+            val=16.0,
+            installed_at=d_date,
+            installed_ts=d_ts,
+            install_source=d_src,
         ))
         links.append(Link(
             source=apt_rt_id,

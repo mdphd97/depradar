@@ -17,6 +17,7 @@ from .generator import generate_html
 from .models import get_default_output_dir
 from .diff import save_snapshot, list_snapshots, load_snapshot, compute_diff
 from .audit import audit_packages
+from .history import get_timeline_events, load_last_refresh_diff
 
 class DepRadarHandler(BaseHTTPRequestHandler):
     graph_data_cache: Optional[Dict[str, Any]] = None
@@ -38,8 +39,9 @@ class DepRadarHandler(BaseHTTPRequestHandler):
         url = self.path.split("?")[0]
 
         if url == "/" or url == "/index.html":
-            # Generate and serve live HTML viewer
-            g = build_graph()
+            # Generate and serve live HTML viewer (record baseline only if none exists yet)
+            has_baseline = (get_default_output_dir() / "last_refresh.json").exists()
+            g = build_graph(record_refresh=not has_baseline)
             out_file = get_default_output_dir() / "live_viewer.html"
             generate_html(g, out_file)
             content = out_file.read_bytes()
@@ -52,8 +54,21 @@ class DepRadarHandler(BaseHTTPRequestHandler):
             return
 
         elif url == "/api/graph":
-            g = build_graph()
+            g = build_graph(record_refresh=False)
             self.send_json(200, g.to_dict())
+            return
+
+        elif url == "/api/whats-new":
+            diff_res = load_last_refresh_diff()
+            if diff_res is None:
+                g = build_graph(record_refresh=False)
+                diff_res = g.metadata.get("refresh_diff", {})
+            self.send_json(200, diff_res)
+            return
+
+        elif url == "/api/timeline":
+            g = build_graph(record_refresh=False)
+            self.send_json(200, get_timeline_events(g))
             return
 
         elif url == "/api/audit":
@@ -86,7 +101,12 @@ class DepRadarHandler(BaseHTTPRequestHandler):
             except Exception:
                 pass
 
-        if url == "/api/snapshot":
+        if url == "/api/refresh":
+            g = build_graph(record_refresh=True)
+            self.send_json(200, g.to_dict())
+            return
+
+        elif url == "/api/snapshot":
             g = build_graph()
             label = req_data.get("label", "manual")
             snap_path = save_snapshot(g, label)

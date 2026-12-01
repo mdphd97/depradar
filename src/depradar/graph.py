@@ -9,8 +9,10 @@ from .scanners.system_scanner import scan_system
 from .scanners.project_scanner import scan_projects
 from .scanners.build_scanner import scan_build_artifacts
 from .scanners.code_scanner import scan_code_imports
+from .scanners.downloads_scanner import scan_downloads
+from .history import apply_refresh_tracking
 
-def build_graph(home: Path = None) -> GraphData:
+def build_graph(home: Path = None, record_refresh: bool = False) -> GraphData:
     if home is None:
         home = Path.home()
 
@@ -19,7 +21,7 @@ def build_graph(home: Path = None) -> GraphData:
     seen_node_ids = set()
 
     # Collect from standard scanners
-    scanners = [scan_node, scan_python, scan_system, scan_projects, scan_build_artifacts]
+    scanners = [scan_node, scan_python, scan_system, scan_projects, scan_build_artifacts, scan_downloads]
     for scan_fn in scanners:
         nodes, links = scan_fn(home)
         for n in nodes:
@@ -55,4 +57,6 @@ def build_graph(home: Path = None) -> GraphData:
         "categories": sorted(list(set(n.category for n in all_nodes)))
     }
 
-    return GraphData(nodes=all_nodes, links=valid_links, metadata=metadata)
+    graph = GraphData(nodes=all_nodes, links=valid_links, metadata=metadata)
+    apply_refresh_tracking(graph, record_refresh=record_refresh)
+    return graph

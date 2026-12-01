@@ -17,6 +17,12 @@ from .agent import generate_agent_context, query_dependencies, get_stale_items
 from .mcp import run_mcp_server
 from .diff import save_snapshot, list_snapshots, load_snapshot, compute_diff, format_diff_cli
 from .audit import audit_packages, format_audit_cli
+from .history import (
+    get_timeline_events,
+    load_last_refresh_diff,
+    format_whats_new_cli,
+    format_timeline_cli,
+)
 from .server import run_server
 
 DEFAULT_OUTPUT_DIR = get_default_output_dir()
@@ -77,6 +83,17 @@ def main():
     p_exp = subparsers.add_parser("export", help="Export dependency graph as JSON")
     p_exp.add_argument("-o", "--output", help="Output JSON file path")
 
+    # whats-new
+    p_new = subparsers.add_parser("whats-new", help="Show newly downloaded nodes and packages since the previous refresh")
+    p_new.add_argument("--live", action="store_true", help="Re-scan and compare live state without overwriting previous refresh baseline")
+    p_new.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+
+    # timeline
+    p_tl = subparsers.add_parser("timeline", help="Show chronological timeline of when packages, models, and tools were installed")
+    p_tl.add_argument("--days", type=int, help="Limit timeline to the last N days")
+    p_tl.add_argument("--limit", type=int, default=50, help="Maximum number of events to show (default: 50)")
+    p_tl.add_argument("--json", action="store_true", help="Output machine-readable JSON")
+
     args = parser.parse_args()
 
     # Default action: run scan and print quick summary
@@ -84,10 +101,17 @@ def main():
         cmd_args = sys.argv[1:]
         if not cmd_args:
             print(f"🚀 DepRadar: Scanning your system ({platform.system()} {platform.machine()})...")
-            graph = build_graph()
+            graph = build_graph(record_refresh=True)
             out_file = generate_html(graph, DEFAULT_HTML_PATH)
             print(f"✅ Generated interactive graph: {out_file}")
             print(f"📊 Discovered {len(graph.nodes)} nodes and {len(graph.links)} connections ({graph.metadata['total_stale']} stale).")
+            rd = graph.metadata.get("refresh_diff", {})
+            if rd.get("has_previous"):
+                print(
+                    f"✨ Since previous refresh: +{rd.get('added_count', 0)} new nodes, "
+                    f"~{rd.get('updated_count', 0)} updated, -{rd.get('removed_count', 0)} removed, "
+                    f"+{rd.get('new_packages_count', 0)} new pkgs ({rd.get('net_storage_human', '0 B')})"
+                )
             print("💡 Tip: AI agents can run `depradar scan --json`, `depradar query <name>`, or `depradar mcp`")
             webbrowser.open(f"file://{out_file.resolve()}")
             return
@@ -96,7 +120,7 @@ def main():
             return
 
     if args.command == "scan":
-        graph = build_graph()
+        graph = build_graph(record_refresh=True)
         if getattr(args, "json", False):
             print(json.dumps(graph.to_dict(), indent=2))
             return
@@ -105,6 +129,12 @@ def main():
         out_file = generate_html(graph, out_path)
         print(f"✅ Interactive graph generated at: {out_file}")
         print(f"📊 Summary: {len(graph.nodes)} nodes, {len(graph.links)} links, {graph.metadata['total_stale']} stale items.")
+        rd = graph.metadata.get("refresh_diff", {})
+        if rd.get("has_previous"):
+            print(
+                f"✨ Since previous refresh: +{rd.get('added_count', 0)} new nodes, "
+                f"~{rd.get('updated_count', 0)} updated, +{rd.get('new_packages_count', 0)} new pkgs ({rd.get('net_storage_human', '0 B')})"
+            )
 
         if getattr(args, "open", False):
             print("🌐 Opening in your web browser...")
@@ -221,6 +251,25 @@ def main():
             print(f"✅ Exported graph JSON to: {args.output}")
         else:
             print(data)
+
+    elif args.command == "whats-new":
+        diff_res = None if getattr(args, "live", False) else load_last_refresh_diff()
+        if diff_res is None:
+            graph = build_graph(record_refresh=False)
+            diff_res = graph.metadata.get("refresh_diff", {})
+        if getattr(args, "json", False):
+            print(json.dumps(diff_res, indent=2))
+        else:
+            print(format_whats_new_cli(diff_res))
+
+    elif args.command == "timeline":
+        graph = build_graph(record_refresh=False)
+        events = get_timeline_events(graph, days=getattr(args, "days", None))
+        if getattr(args, "json", False):
+            ordered = sorted(events, key=lambda e: e["ts"], reverse=True)[: args.limit]
+            print(json.dumps(ordered, indent=2))
+        else:
+            print(format_timeline_cli(events, limit=args.limit))
 
 if __name__ == "__main__":
     main()

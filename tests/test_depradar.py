@@ -127,6 +127,202 @@ class TestDepRadarCore(unittest.TestCase):
         tool_names = [t["name"] for t in resp2["result"]["tools"]]
         self.assertIn("depradar_get_system_overview", tool_names)
         self.assertIn("depradar_audit_vulnerabilities", tool_names)
+        self.assertIn("depradar_get_whats_new", tool_names)
+        self.assertIn("depradar_get_install_timeline", tool_names)
+
+
+class TestRefreshDiffAndTimeline(unittest.TestCase):
+
+    def test_node_install_and_change_fields(self):
+        node = Node(
+            id="venv:demo",
+            name="demo (.venv)",
+            category="AI & Agents",
+            type="python-venv",
+            path="/tmp/demo/.venv",
+            size_bytes=1024,
+            size_human="1.0 KB",
+            last_used="2026-11-30",
+            days_inactive=0,
+            status="active",
+            installed_at="2026-11-15",
+            installed_ts=1763164800.0,
+            install_source="birthtime",
+            change_status="updated",
+            new_packages=[{"name": "httpx", "version": "0.27.2", "installed_at": "2026-11-30", "installed_ts": 1764460800.0}],
+        )
+        d = node.to_dict()
+        self.assertEqual(d["installed_at"], "2026-11-15")
+        self.assertEqual(d["change_status"], "updated")
+        self.assertEqual(len(d["new_packages"]), 1)
+
+    def test_install_timestamp_helpers(self):
+        import tempfile
+        from depradar.scanners.base import get_path_install_ts, format_timestamp
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "sample.txt"
+            p.write_text("hello", encoding="utf-8")
+            ts, source = get_path_install_ts(p)
+            self.assertGreater(ts, 0.0)
+            self.assertIn(source, ("birthtime", "stat-birth", "mtime", "ctime"))
+            date_s, dt_s = format_timestamp(ts)
+            self.assertEqual(len(date_s), 10)
+            self.assertIn(" ", dt_s)
+
+    def test_python_dist_info_scanner_captures_install_times(self):
+        import tempfile
+        from depradar.scanners.python_scanner import get_dist_info_packages
+        with tempfile.TemporaryDirectory() as tmp:
+            venv = Path(tmp) / ".venv"
+            sp = venv / "lib" / "python3.11" / "site-packages"
+            dist_info = sp / "httpx-0.27.2.dist-info"
+            dist_info.mkdir(parents=True)
+            (dist_info / "METADATA").write_text("Name: httpx\nVersion: 0.27.2\n", encoding="utf-8")
+            pkgs = get_dist_info_packages(venv)
+            self.assertEqual(len(pkgs), 1)
+            self.assertEqual(pkgs[0]["name"], "httpx")
+            self.assertEqual(pkgs[0]["version"], "0.27.2")
+            self.assertGreater(pkgs[0]["installed_ts"], 0.0)
+            self.assertTrue(pkgs[0]["installed_at"])
+
+    def test_node_local_packages_scanner(self):
+        import json
+        import tempfile
+        from depradar.scanners.node_scanner import get_node_installed_packages
+        with tempfile.TemporaryDirectory() as tmp:
+            proj = Path(tmp) / "web-app"
+            nm = proj / "node_modules" / "zod"
+            nm.mkdir(parents=True)
+            (proj / "package.json").write_text(json.dumps({"dependencies": {"zod": "^3.23.0"}}), encoding="utf-8")
+            (nm / "package.json").write_text(json.dumps({"name": "zod", "version": "3.23.8"}), encoding="utf-8")
+            pkgs = get_node_installed_packages(proj)
+            self.assertEqual(len(pkgs), 1)
+            self.assertEqual(pkgs[0]["name"], "zod")
+            self.assertEqual(pkgs[0]["version"], "3.23.8")
+            self.assertGreater(pkgs[0]["installed_ts"], 0.0)
+
+    def test_downloads_scanner_finds_models_and_downloads(self):
+        import tempfile
+        from depradar.scanners.downloads_scanner import scan_downloads
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            hf_model = home / ".cache" / "huggingface" / "hub" / "models--meta-llama--Llama-3-8B"
+            hf_model.mkdir(parents=True)
+            (hf_model / "weights.bin").write_bytes(b"0" * (2 * 1024 * 1024))
+
+            dl_dir = home / "Downloads"
+            dl_dir.mkdir(parents=True)
+            (dl_dir / "torch-2.5.0-cp311-linux_x86_64.whl").write_bytes(b"1" * (2 * 1024 * 1024))
+
+            nodes, links = scan_downloads(home)
+            ids = {n.id for n in nodes}
+            self.assertIn("model:hf:meta-llama/Llama-3-8B", ids)
+            self.assertIn("download:torch-2.5.0-cp311-linux_x86_64.whl", ids)
+            for n in nodes:
+                self.assertGreater(n.installed_ts, 0.0)
+                self.assertTrue(n.installed_at)
+
+    def test_rolling_refresh_tracking_and_timeline(self):
+        import tempfile
+        from depradar.history import apply_refresh_tracking, get_timeline_events, load_last_refresh_diff
+        with tempfile.TemporaryDirectory() as tmp:
+            state_dir = Path(tmp)
+
+            g1 = GraphData(nodes=[
+                Node(
+                    id="venv:proj", name="proj (.venv)", category="AI & Agents", type="python-venv",
+                    path="/tmp/proj/.venv", size_bytes=10_000_000, size_human="9.5 MB",
+                    last_used="2026-11-29", days_inactive=1, status="active",
+                    installed_at="2026-11-01", installed_ts=1761955200.0,
+                    installed_packages=[{"name": "requests", "version": "2.31.0", "installed_at": "2026-11-01", "installed_ts": 1761955200.0}]
+                ),
+                Node(
+                    id="download:old.whl", name="old.whl", category="Desktop & System", type="download",
+                    path="/tmp/old.whl", size_bytes=1_000_000, size_human="1.0 MB",
+                    last_used="2026-11-10", days_inactive=20, status="inactive",
+                    installed_at="2026-11-10", installed_ts=1762732800.0
+                ),
+            ])
+            apply_refresh_tracking(g1, state_dir=state_dir, record_refresh=True)
+            self.assertFalse(g1.metadata["refresh_diff"]["has_previous"])
+
+            # Second refresh: old.whl removed, requests upgraded, httpx added, new model downloaded
+            g2 = GraphData(nodes=[
+                Node(
+                    id="venv:proj", name="proj (.venv)", category="AI & Agents", type="python-venv",
+                    path="/tmp/proj/.venv", size_bytes=15_000_000, size_human="14.3 MB",
+                    last_used="2026-11-30", days_inactive=0, status="active",
+                    installed_at="2026-11-01", installed_ts=1761955200.0,
+                    installed_packages=[
+                        {"name": "requests", "version": "2.32.3", "installed_at": "2026-11-30", "installed_ts": 1764460800.0},
+                        {"name": "httpx", "version": "0.27.2", "installed_at": "2026-11-30", "installed_ts": 1764460800.0},
+                    ]
+                ),
+                Node(
+                    id="model:hf:org/tiny", name="org/tiny (HF Model)", category="AI & Agents", type="ai-model",
+                    path="/tmp/hf/tiny", size_bytes=50_000_000, size_human="47.7 MB",
+                    last_used="2026-11-30", days_inactive=0, status="active",
+                    installed_at="2026-11-30", installed_ts=1764460800.0
+                ),
+            ])
+            # Read-only check first (record_refresh=False) shouldn't overwrite baseline
+            apply_refresh_tracking(g2, state_dir=state_dir, record_refresh=False)
+            rd = g2.metadata["refresh_diff"]
+            self.assertTrue(rd["has_previous"])
+            self.assertEqual(rd["added_count"], 1)
+            self.assertEqual(rd["updated_count"], 1)
+            self.assertEqual(rd["removed_count"], 1)
+            self.assertEqual(rd["new_packages_count"], 1)
+            self.assertEqual(rd["upgraded_packages_count"], 1)
+
+            venv_node = next(n for n in g2.nodes if n.id == "venv:proj")
+            self.assertEqual(venv_node.change_status, "updated")
+            self.assertEqual(venv_node.new_packages[0]["name"], "httpx")
+            self.assertEqual(venv_node.upgraded_packages[0]["name"], "requests")
+
+            model_node = next(n for n in g2.nodes if n.id == "model:hf:org/tiny")
+            self.assertEqual(model_node.change_status, "new")
+
+            # Timeline events check
+            events = get_timeline_events(g2)
+            self.assertGreaterEqual(len(events), 4)
+            self.assertTrue(all("ts" in e and "date" in e for e in events))
+
+            # Recording refresh persists last_refresh_diff.json
+            apply_refresh_tracking(g2, state_dir=state_dir, record_refresh=True)
+            saved_diff = load_last_refresh_diff(state_dir=state_dir)
+            self.assertEqual(saved_diff["added_count"], 1)
+
+    def test_html_generation_includes_timeline_and_refresh_ui(self):
+        import tempfile
+        from depradar.generator import generate_html
+        from depradar.history import apply_refresh_tracking, format_whats_new_cli, format_timeline_cli, get_timeline_events
+        with tempfile.TemporaryDirectory() as tmp:
+            state_dir = Path(tmp) / "state"
+            out_html = Path(tmp) / "graph.html"
+            g = GraphData(nodes=[
+                Node(
+                    id="venv:app", name="app (.venv)", category="AI & Agents", type="python-venv",
+                    path="/tmp/app/.venv", size_bytes=1024, size_human="1.0 KB",
+                    last_used="2026-11-30", days_inactive=0, status="active",
+                    installed_at="2026-11-30", installed_ts=1764460800.0,
+                    installed_packages=[{"name": "httpx", "version": "0.27.2", "installed_at": "2026-11-30", "installed_ts": 1764460800.0}]
+                )
+            ])
+            apply_refresh_tracking(g, state_dir=state_dir, record_refresh=True)
+            generate_html(g, out_html)
+            html = out_html.read_text(encoding="utf-8")
+            self.assertIn("timelineBar", html)
+            self.assertIn("refreshBanner", html)
+            self.assertIn("whatsNewPanel", html)
+            self.assertIn("btnRefresh", html)
+            self.assertIn("refresh_diff", html)
+            self.assertIn("httpx", html)
+
+            tl_txt = format_timeline_cli(get_timeline_events(g))
+            self.assertIn("app (.venv)", tl_txt)
+            wn_txt = format_whats_new_cli(g.metadata["refresh_diff"])
+            self.assertIn("First refresh recorded", wn_txt)
 
 if __name__ == "__main__":
     unittest.main()

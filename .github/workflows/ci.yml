@@ -55,4 +55,6 @@ jobs:
         depradar snapshot --save --label "ci-test"
         depradar snapshot --list
         depradar diff --since latest
+        depradar whats-new --json
+        depradar timeline --limit 10 --json
         depradar audit

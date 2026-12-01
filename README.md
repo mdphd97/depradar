@@ -42,11 +42,14 @@ When building AI workflows, running web scraping experiments, and testing new li
 
 - 🌐 **Force-Directed Physics Graph**: Smooth 60fps canvas visualizer powered by D3/Force-Graph with drag, zoom, and perimeter macro-clustering.
 - 📦 **Multi-Ecosystem Cartography**:
-  - **Python**: Scans virtual environments (`.venv`), `uv` tools, and active package dependencies.
-  - **Node.js**: Maps global NPM CLI utilities and local project engines.
+  - **Python**: Scans virtual environments (`.venv`), `uv` tools, `.dist-info` install timestamps, and active package dependencies.
+  - **Node.js**: Maps global NPM CLI utilities, local `node_modules` packages, and project engines.
+  - **Downloads, AI Models & Browsers**: Discovers cached HuggingFace models/datasets, Ollama manifests, PyTorch checkpoints, Playwright/Puppeteer browser runtimes, Docker images, and `~/Downloads` developer artifacts.
   - **Desktop & Snaps**: Identifies containerized Snap applications and heavy compatibility layers (e.g., Wine runtimes).
-  - **APT & Developer Suites**: Maps Docker daemons, XeLaTeX suites, and native packages.
+  - **APT & Developer Suites**: Maps Docker daemons, XeLaTeX suites, and native packages with APT/dpkg install timestamps.
   - **Standalone Tools**: Detects unmanaged toolkits like IBM CPLEX and desktop Electron runtimes.
+- ✨ **What's New Since Previous Refresh**: Automatically diffs every scan against the previous refresh to highlight newly downloaded nodes, new/upgraded packages, and removed items with pulsing radar rings and a changelog panel.
+- 🕒 **Interactive Install Timeline Scrubber**: Bottom time-travel scrubber with chronological event ticks, window filters (`24h`, `7d`, `30d`, `90d`, `All`), and `▶ Play` animation showing when tools, models, and packages were installed.
 - ⚖️ **Proportional Disk Sizing**: Node radius scales dynamically with storage consumption—heavy 1.5 GB+ runtimes immediately stand out.
 - 🚦 **Freshness & Stale Detection**:
   - 🟢 **Active**: Used within 14 days.
@@ -121,6 +124,10 @@ depradar audit --online                         # Query OSV database for latest 
 
 # 5. Export graph data as raw JSON for custom analysis
 depradar export -o graph_data.json
+
+# 6. Inspect what was downloaded since the previous refresh & install timeline
+depradar whats-new
+depradar timeline --days 30
 ```
 
 ---
@@ -142,7 +149,7 @@ Add DepRadar to your `claude_desktop_config.json` or `.cursor/mcp.json`:
 }
 ```
 
-#### Available MCP Tools (7 Native Tools):
+#### Available MCP Tools (9 Native Tools):
 * `depradar_get_system_overview`: High-level inventory of runtimes, disk sizes, and OS info.
 * `depradar_query_dependency`: Inquires which projects import a library and which runtime powers it.
 * `depradar_list_stale_dependencies`: Surfaces unreferenced or idle packages with cleanup commands.
@@ -150,6 +157,8 @@ Add DepRadar to your `claude_desktop_config.json` or `.cursor/mcp.json`:
 * `depradar_audit_vulnerabilities`: Audits installed environment packages for known CVEs.
 * `depradar_save_snapshot`: Captures a baseline checkpoint before executing complex coding tasks.
 * `depradar_get_environment_diff`: Reports environment drift and temporary packages created by agents.
+* `depradar_get_whats_new`: Returns newly downloaded nodes, packages, upgrades, and removals since the previous refresh.
+* `depradar_get_install_timeline`: Returns a chronological timeline of when packages, models, and tools were installed.
 
 ### 2. CLI for AI Subagents & Automation Scripts
 ```bash

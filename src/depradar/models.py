@@ -32,7 +32,15 @@ class Node:
     uninstall_cmd: str = ""
     notes: str = ""
     val: float = 1.0  # Visual radius multiplier calculated from size
-    installed_packages: List[Dict[str, str]] = field(default_factory=list)
+    installed_packages: List[Dict[str, Any]] = field(default_factory=list)
+    installed_at: str = ""
+    installed_ts: float = 0.0
+    install_source: str = ""
+    change_status: str = "unchanged"  # 'new', 'updated', 'unchanged'
+    new_packages: List[Dict[str, Any]] = field(default_factory=list)
+    upgraded_packages: List[Dict[str, Any]] = field(default_factory=list)
+    removed_packages: List[Dict[str, Any]] = field(default_factory=list)
+    size_delta_bytes: int = 0
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)

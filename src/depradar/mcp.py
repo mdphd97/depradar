@@ -104,6 +104,38 @@ def run_mcp_server():
                 },
                 "required": []
             }
+        },
+        {
+            "name": "depradar_get_whats_new",
+            "description": "Returns newly downloaded packages, models, tools, upgrades, and removals since the previous refresh.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "live": {
+                        "type": "boolean",
+                        "description": "If true, re-scan live system without overwriting baseline (default: false)"
+                    }
+                },
+                "required": []
+            }
+        },
+        {
+            "name": "depradar_get_install_timeline",
+            "description": "Returns a chronological timeline of when tools, virtualenvs, packages, and models were installed.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "days": {
+                        "type": "integer",
+                        "description": "Optional lookback window in days"
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "Maximum events to return (default: 50)"
+                    }
+                },
+                "required": []
+            }
         }
     ]
 
@@ -241,6 +273,23 @@ def run_mcp_server():
                     else:
                         d_res = compute_diff(old_s, graph.to_dict())
                         result_text = json.dumps(d_res, indent=2)
+
+                elif tool_name == "depradar_get_whats_new":
+                    from .history import load_last_refresh_diff
+                    live = bool(tool_args.get("live", False))
+                    diff_res = None if live else load_last_refresh_diff()
+                    if diff_res is None:
+                        fresh = build_graph(record_refresh=False)
+                        diff_res = fresh.metadata.get("refresh_diff", {})
+                    result_text = json.dumps(diff_res, indent=2)
+
+                elif tool_name == "depradar_get_install_timeline":
+                    from .history import get_timeline_events
+                    days = tool_args.get("days")
+                    limit = int(tool_args.get("limit", 50))
+                    events = get_timeline_events(graph, days=days)
+                    ordered = sorted(events, key=lambda e: e["ts"], reverse=True)[:limit]
+                    result_text = json.dumps(ordered, indent=2)
 
                 else:
                     result_text = f"Unknown tool: {tool_name}"

@@ -161,6 +161,244 @@
       color: var(--stale);
     }
 
+    .filter-btn.new-btn {
+      border-color: rgba(56, 189, 248, 0.28);
+      color: #7DD3FC;
+    }
+
+    .filter-btn.new-btn.has-changes {
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #34D399;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.18);
+    }
+
+    .filter-btn.new-btn.active {
+      background: rgba(16, 185, 129, 0.26);
+      border-color: #10B981;
+      color: #6EE7B7;
+    }
+
+    .icon-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Refresh Delta Pill Banner */
+    #refreshBanner {
+      position: absolute;
+      top: 82px;
+      left: 16px;
+      z-index: 10;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      background: rgba(13, 19, 32, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 10px;
+      font-size: 0.78rem;
+      color: #E2E8F0;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      max-width: calc(100vw - 440px);
+    }
+
+    #refreshBanner.visible { display: flex; }
+
+    .banner-btn {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--primary);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .banner-btn:hover { background: var(--primary); color: #050811; }
+
+    /* What's New Slide-Over Panel */
+    #whatsNewPanel {
+      position: absolute;
+      top: 124px;
+      left: 16px;
+      width: 400px;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 230px);
+      overflow-y: auto;
+      background: rgba(13, 19, 32, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 14px;
+      padding: 18px;
+      z-index: 18;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    #whatsNewPanel.open { display: flex; }
+
+    .delta-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .delta-item:hover {
+      border-color: var(--primary);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    /* Bottom Time Scrubber */
+    #timelineBar {
+      position: absolute;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(680px, calc(100vw - 440px));
+      min-width: 340px;
+      z-index: 12;
+      background: rgba(13, 19, 32, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-radius: 14px;
+      padding: 10px 16px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    #timelineBar.open { display: flex; }
+
+    .timeline-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .timeline-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tl-btn {
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tl-btn:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.25); }
+    .tl-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .timeline-readout {
+      font-size: 0.75rem;
+      color: #CBD5E1;
+      font-family: 'Fira Code', monospace;
+    }
+
+    .timeline-track-wrap {
+      position: relative;
+      height: 26px;
+      display: flex;
+      align-items: center;
+    }
+
+    .timeline-dots {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .tl-tick {
+      position: absolute;
+      bottom: 4px;
+      width: 3px;
+      border-radius: 2px;
+      background: rgba(56, 189, 248, 0.55);
+      transform: translateX(-50%);
+    }
+
+    .tl-tick.is-new {
+      background: #10B981;
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.8);
+    }
+
+    #timelineSlider {
+      position: relative;
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    #timelineSlider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38BDF8;
+      border: 2px solid #090D16;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+      cursor: pointer;
+    }
+
+    .timeline-axis {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.67rem;
+      color: var(--text-muted);
+      font-family: 'Fira Code', monospace;
+    }
+
+    .pkg-pill-new {
+      border-color: rgba(16, 185, 129, 0.6) !important;
+      background: rgba(16, 185, 129, 0.12) !important;
+      color: #6EE7B7 !important;
+    }
+
+    .pkg-pill-upgraded {
+      border-color: rgba(56, 189, 248, 0.6) !important;
+      background: rgba(56, 189, 248, 0.14) !important;
+      color: #7DD3FC !important;
+    }
+
     .action-btns {
       display: flex;
       gap: 6px;
@@ -446,6 +684,7 @@
 
     <div class="filters">
       <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn new-btn" id="btnFilterNew" data-filter="new">✨ New (0)</button>
       <button class="filter-btn stale-btn" data-filter="stale">🔴 Stale Only</button>
       <button class="filter-btn" data-filter="AI & Agents">AI Stack</button>
       <button class="filter-btn" data-filter="Data Science & ML">Data Science</button>
@@ -455,13 +694,58 @@
     </div>
 
     <div class="action-btns">
+      <button class="icon-btn active" id="btnTimeline" title="Toggle Install Timeline Scrubber">🕒</button>
+      <button class="icon-btn" id="btnRefresh" title="Refresh Scan (Live Server)">🔄</button>
       <button class="icon-btn" id="btnCenter" title="Center View">🎯</button>
       <button class="icon-btn" id="btnFreeze" title="Toggle Physics Simulation">⏸️</button>
     </div>
   </header>
 
+  <!-- Since Last Refresh Delta Banner -->
+  <div id="refreshBanner">
+    <span id="refreshBannerText">✨ Since last refresh: No changes detected</span>
+    <button class="banner-btn" id="btnWhatsNewDetails">What's New</button>
+    <button class="close-btn" id="btnCloseBanner" style="font-size: 1rem; padding: 0 4px;">&times;</button>
+  </div>
+
+  <!-- What's New Changelog Panel -->
+  <div id="whatsNewPanel">
+    <div class="drawer-header">
+      <div>
+        <div class="drawer-title" style="font-size: 1.05rem;">✨ New Since Previous Refresh</div>
+        <div id="whatsNewMeta" style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">-</div>
+      </div>
+      <button class="close-btn" id="btnCloseWhatsNew">&times;</button>
+    </div>
+    <div id="whatsNewBody" style="display: flex; flex-direction: column; gap: 12px;"></div>
+  </div>
+
   <!-- Canvas Container -->
   <div id="graph-container"></div>
+
+  <!-- Bottom Time Scrubber -->
+  <div id="timelineBar" class="open">
+    <div class="timeline-top">
+      <div class="timeline-controls">
+        <button class="tl-btn" id="btnTimelinePlay" title="Animate install history">▶ Play</button>
+        <button class="tl-btn active" data-window="all">All</button>
+        <button class="tl-btn" data-window="1">24h</button>
+        <button class="tl-btn" data-window="7">7d</button>
+        <button class="tl-btn" data-window="30">30d</button>
+        <button class="tl-btn" data-window="90">90d</button>
+      </div>
+      <div class="timeline-readout" id="timelineReadout">All time</div>
+    </div>
+    <div class="timeline-track-wrap">
+      <div class="timeline-dots" id="timelineDots"></div>
+      <input type="range" id="timelineSlider" min="0" max="1000" value="1000">
+    </div>
+    <div class="timeline-axis">
+      <span id="tlMinDate">-</span>
+      <span id="tlHoverInfo" style="color: var(--primary);">Drag slider to scrub install timeline</span>
+      <span id="tlMaxDate">Now</span>
+    </div>
+  </div>
 
   <!-- Bottom Left Stats -->
   <div class="stats-overlay">
@@ -511,8 +795,18 @@
     </div>
 
     <div class="drawer-section">
+      <span class="section-lbl">Installed</span>
+      <div class="info-card" id="dInstalled">-</div>
+    </div>
+
+    <div class="drawer-section">
       <span class="section-lbl">Last Activity</span>
       <div class="info-card" id="dActivity">-</div>
+    </div>
+
+    <div class="drawer-section" id="dChangesSection" style="display: none;">
+      <span class="section-lbl" style="color: #34D399;">✨ Changes Since Last Refresh</span>
+      <div class="info-card" id="dChangesBox" style="border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.06);"></div>
     </div>
 
     <div class="drawer-section">
@@ -543,9 +837,12 @@
       </div>
     </div>
 
-    <!-- Installed Packages Manifest (for Python venvs and UV tools) -->
+    <!-- Installed Packages Manifest (for Python venvs, UV tools, and Node workspaces) -->
     <div class="drawer-section" id="dPkgsSection" style="display: none;">
-      <span class="section-lbl" id="dPkgsTitle">Installed Python Packages</span>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <span class="section-lbl" id="dPkgsTitle">Installed Packages</span>
+        <button class="tl-btn" id="btnPkgSort" style="padding: 2px 7px; font-size: 0.68rem;">Sort: Recent</button>
+      </div>
       <div id="dPkgsList" style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 200px; overflow-y: auto; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border); border-radius: 8px; padding: 10px;">
       </div>
     </div>
@@ -556,7 +853,7 @@
 
   <!-- Graph Injection -->
   <script>
-    const RAW_GRAPH_DATA = /* __GRAPH_DATA__ */ { "nodes": [], "links": [], "metadata": {} };
+    let RAW_GRAPH_DATA = /* __GRAPH_DATA__ */ { "nodes": [], "links": [], "metadata": {} };
 
     // Palette mapping by Category
     const CATEGORY_COLORS = {
@@ -579,6 +876,11 @@
       if (node.type === 'npm-global') return '#10B981'; // Emerald Green for global Node CLIs
       if (node.type === 'build-artifact') return '#FB7185'; // Rose / Coral for project target/ & .next build artifacts
       if (node.type === 'build-cache') return '#F43F5E'; // Deep Rose for global Gradle/Go/Maven caches
+      if (node.type === 'ai-model') return '#F472B6'; // Pink Magenta for downloaded AI model weights
+      if (node.type === 'download') return '#22D3EE'; // Bright Cyan for downloaded installers & archives
+      if (node.type === 'browser-binary') return '#FB923C'; // Orange for Playwright/Puppeteer browsers
+      if (node.type === 'docker-image') return '#38BDF8'; // Sky Blue for Docker images
+      if (node.type === 'cache') return '#94A3B8'; // Slate for reclaimable download caches
 
       // Code-imported packages: color by category ecosystem
       if (node.type === 'code-import') {
@@ -601,10 +903,26 @@
     // Multi-Select Category Filters & State
     const selectedCategories = new Set(['all']);
     let isStaleOnly = false;
+    let isNewOnly = false;
     let searchQuery = '';
     let selectedNode = null;
     let hoverLink = null;
     let isPhysicsFrozen = false;
+    let pkgSortMode = 'recent'; // 'recent' | 'alpha'
+
+    // Timeline Scrubber State
+    let timelineWindowDays = 'all'; // 'all' | '1' | '7' | '30' | '90'
+    let timelineMinTs = 0;
+    let timelineMaxTs = Infinity;
+    let timelineCutoffTs = Infinity;
+    let timelinePlayTimer = null;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2400);
+    }
 
     // Outer Constellation Architecture: 5 distinct outer islands leaving the center open
     const CATEGORY_CENTERS = {
@@ -615,14 +933,24 @@
       'Fullstack Web': { x: 0, y: 880 }
     };
 
-    // Filter Logic supporting Multi-Selection
+    // Filter Logic supporting Multi-Selection + New/Changed + Timeline Scrubber
     function getFilteredData() {
       let filteredNodes = RAW_GRAPH_DATA.nodes.filter(n => {
         if (isStaleOnly && n.status !== 'stale') return false;
+        if (isNewOnly && (!n.change_status || n.change_status === 'unchanged')) return false;
         if (!selectedCategories.has('all') && !selectedCategories.has(n.category)) return false;
+
+        // Timeline window & scrubber filter (keep runtime anchors visible if timeline is active unless filtered by search)
+        const nTs = Number(n.installed_ts || 0);
+        if (nTs > 0 && (timelineCutoffTs < Infinity || timelineMinTs > 0)) {
+          if (nTs > timelineCutoffTs) return false;
+          if (timelineMinTs > 0 && nTs < timelineMinTs && n.type !== 'runtime') return false;
+        }
+
         if (searchQuery) {
           const q = searchQuery.toLowerCase();
-          return n.name.toLowerCase().includes(q) || n.notes.toLowerCase().includes(q) || n.path.toLowerCase().includes(q);
+          const pkgMatch = (n.installed_packages || []).some(p => (p.name || '').toLowerCase().includes(q));
+          return n.name.toLowerCase().includes(q) || (n.notes || '').toLowerCase().includes(q) || (n.path || '').toLowerCase().includes(q) || pkgMatch;
         }
         return true;
       });
@@ -818,11 +1146,52 @@
         ctx.lineWidth = (isSelected ? 3 : 1.8) / globalScale;
         ctx.stroke();
 
+        // 1b. Radar Ping Ring for New / Updated nodes since previous refresh
+        if (node.change_status === 'new' || node.change_status === 'updated') {
+          const pulsePhase = (Date.now() % 1800) / 1800;
+          const pingRadius = baseRadius + 4 + pulsePhase * (node.change_status === 'new' ? 8 : 5);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(node.x, node.y, pingRadius, 0, 2 * Math.PI, false);
+          ctx.strokeStyle = node.change_status === 'new' ? `rgba(16, 185, 129, ${0.85 * (1 - pulsePhase)})` : `rgba(56, 189, 248, ${0.7 * (1 - pulsePhase)})`;
+          ctx.lineWidth = 2.0 / globalScale;
+          if (node.change_status === 'updated') {
+            ctx.setLineDash([4 / globalScale, 3 / globalScale]);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
         // 2. Draw Vivid Core Node
         ctx.beginPath();
         ctx.arc(node.x, node.y, baseRadius, 0, 2 * Math.PI, false);
         ctx.fillStyle = nodeColor;
         ctx.fill();
+
+        // 2b. Compact NEW / +N badge above node
+        if ((node.change_status === 'new' || node.change_status === 'updated') && globalScale >= 0.35) {
+          const deltaCnt = (node.new_packages ? node.new_packages.length : 0) + (node.upgraded_packages ? node.upgraded_packages.length : 0);
+          const badgeText = node.change_status === 'new' ? 'NEW' : (deltaCnt > 0 ? `+${deltaCnt}` : 'UPD');
+          const bFontPx = Math.max(9, Math.min(12, 10 / Math.max(0.5, globalScale * 0.7)));
+          const bWorldFont = bFontPx / globalScale;
+          ctx.save();
+          ctx.font = `700 ${bWorldFont}px 'Inter', sans-serif`;
+          const bm = ctx.measureText(badgeText);
+          const bpX = 4 / globalScale;
+          const bpY = 1.5 / globalScale;
+          const bw = bm.width + bpX * 2;
+          const bh = bWorldFont + bpY * 2;
+          const bx = node.x - bw / 2;
+          const by = node.y - baseRadius - bh - (4 / globalScale);
+          drawPill(ctx, bx, by, bw, bh, 4 / globalScale);
+          ctx.fillStyle = node.change_status === 'new' ? '#10B981' : '#38BDF8';
+          ctx.fill();
+          ctx.fillStyle = '#050811';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(badgeText, node.x, by + bpY);
+          ctx.restore();
+        }
 
         // --- 3. ADAPTIVE SCREEN-PIXEL TYPOGRAPHY ---
         // Guaranteed readable at any zoom level!
@@ -890,6 +1259,41 @@
         closeDrawer();
       });
 
+    function renderNodePackages(node) {
+      const pkgsSec = document.getElementById('dPkgsSection');
+      const pkgsList = document.getElementById('dPkgsList');
+      if (!node || !node.installed_packages || node.installed_packages.length === 0) {
+        pkgsSec.style.display = 'none';
+        return;
+      }
+      pkgsSec.style.display = 'flex';
+      document.getElementById('dPkgsTitle').innerText = `Installed Packages (${node.installed_packages.length})`;
+      pkgsList.innerHTML = '';
+
+      const sortedPkgs = [...node.installed_packages].sort((a, b) => {
+        if (pkgSortMode === 'recent') {
+          const rankA = a.change_status === 'new' ? 2 : (a.change_status === 'upgraded' ? 1 : 0);
+          const rankB = b.change_status === 'new' ? 2 : (b.change_status === 'upgraded' ? 1 : 0);
+          if (rankA !== rankB) return rankB - rankA;
+          const tsDiff = Number(b.installed_ts || 0) - Number(a.installed_ts || 0);
+          if (tsDiff !== 0) return tsDiff;
+        }
+        return (a.name || '').localeCompare(b.name || '');
+      });
+
+      sortedPkgs.forEach(p => {
+        const pill = document.createElement('span');
+        pill.style.cssText = 'font-size: 0.72rem; padding: 3px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); color: #E2E8F0; font-family: "Fira Code", monospace;';
+        if (p.change_status === 'new') pill.classList.add('pkg-pill-new');
+        else if (p.change_status === 'upgraded') pill.classList.add('pkg-pill-upgraded');
+        const tag = p.change_status === 'new' ? 'NEW ' : (p.change_status === 'upgraded' ? '↑ ' : '');
+        const dateTag = p.installed_at ? ` · ${p.installed_at.split(' ')[0]}` : '';
+        pill.innerText = `${tag}${p.name} v${p.version}${dateTag}`;
+        if (p.installed_at) pill.title = `Installed: ${p.installed_at}`;
+        pkgsList.appendChild(pill);
+      });
+    }
+
     // Node Selection & Drawer Logic
     function selectNode(node) {
       selectedNode = node;
@@ -907,8 +1311,51 @@
 
       document.getElementById('dSize').innerText = node.size_human;
       document.getElementById('dPath').innerText = node.path;
+
+      const srcTxt = node.install_source ? ` (${node.install_source})` : '';
+      document.getElementById('dInstalled').innerText = node.installed_at ? `${node.installed_at}${srcTxt}` : 'Unknown';
       document.getElementById('dActivity').innerText = `${node.last_used} (${node.days_inactive} days ago)`;
       document.getElementById('dNotes').innerText = node.notes || 'No description provided.';
+
+      // Changes since previous refresh
+      const changesSec = document.getElementById('dChangesSection');
+      const changesBox = document.getElementById('dChangesBox');
+      if (node.change_status && node.change_status !== 'unchanged') {
+        changesSec.style.display = 'flex';
+        changesBox.innerHTML = '';
+        const summaryLine = document.createElement('div');
+        summaryLine.style.fontWeight = '600';
+        summaryLine.style.color = node.change_status === 'new' ? '#34D399' : '#38BDF8';
+        summaryLine.innerText = node.change_status === 'new'
+          ? 'Newly added / downloaded since previous refresh'
+          : 'Updated since previous refresh';
+        changesBox.appendChild(summaryLine);
+
+        if (node.new_packages && node.new_packages.length > 0) {
+          const line = document.createElement('div');
+          line.style.fontSize = '0.75rem';
+          line.style.marginTop = '4px';
+          line.innerText = `+ Added: ${node.new_packages.map(p => `${p.name} v${p.version}`).slice(0, 12).join(', ')}`;
+          changesBox.appendChild(line);
+        }
+        if (node.upgraded_packages && node.upgraded_packages.length > 0) {
+          const line = document.createElement('div');
+          line.style.fontSize = '0.75rem';
+          line.style.marginTop = '4px';
+          line.innerText = `↑ Upgraded: ${node.upgraded_packages.map(u => `${u.name} ${u.old_version}→${u.new_version}`).slice(0, 10).join(', ')}`;
+          changesBox.appendChild(line);
+        }
+        if (node.removed_packages && node.removed_packages.length > 0) {
+          const line = document.createElement('div');
+          line.style.fontSize = '0.75rem';
+          line.style.marginTop = '4px';
+          line.style.color = '#FCA5A5';
+          line.innerText = `- Removed: ${node.removed_packages.map(r => r.name).slice(0, 10).join(', ')}`;
+          changesBox.appendChild(line);
+        }
+      } else {
+        changesSec.style.display = 'none';
+      }
 
       // Cleanup command
       const cmdSec = document.getElementById('dCmdSection');
@@ -919,22 +1366,7 @@
         cmdSec.style.display = 'none';
       }
 
-      // Installed packages list (for venvs and UV tools)
-      const pkgsSec = document.getElementById('dPkgsSection');
-      const pkgsList = document.getElementById('dPkgsList');
-      if (node.installed_packages && node.installed_packages.length > 0) {
-        pkgsSec.style.display = 'flex';
-        document.getElementById('dPkgsTitle').innerText = `Installed Packages (${node.installed_packages.length})`;
-        pkgsList.innerHTML = '';
-        node.installed_packages.forEach(p => {
-          const pill = document.createElement('span');
-          pill.style.cssText = 'font-size: 0.72rem; padding: 3px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); color: #E2E8F0; font-family: "Fira Code", monospace;';
-          pill.innerText = `${p.name} v${p.version}`;
-          pkgsList.appendChild(pill);
-        });
-      } else {
-        pkgsSec.style.display = 'none';
-      }
+      renderNodePackages(node);
 
       // Upstream Dependencies (Nodes pointing to this, or that this requires)
       const curLinks = RAW_GRAPH_DATA.links;
@@ -1041,19 +1473,23 @@
         const filterVal = btn.dataset.filter;
         const allBtn = document.querySelector('.filter-btn[data-filter="all"]');
         const staleBtn = document.querySelector('.filter-btn[data-filter="stale"]');
+        const newBtn = document.getElementById('btnFilterNew');
 
         if (filterVal === 'all') {
           // Reset to All categories
           selectedCategories.clear();
           selectedCategories.add('all');
           document.querySelectorAll('.filter-btn').forEach(b => {
-            if (b.dataset.filter !== 'stale') b.classList.remove('active');
+            if (b.dataset.filter !== 'stale' && b.dataset.filter !== 'new') b.classList.remove('active');
           });
           allBtn.classList.add('active');
         } else if (filterVal === 'stale') {
           // Toggle Stale Only independently
           isStaleOnly = !isStaleOnly;
           staleBtn.classList.toggle('active', isStaleOnly);
+        } else if (filterVal === 'new') {
+          isNewOnly = !isNewOnly;
+          newBtn.classList.toggle('active', isNewOnly);
         } else {
           // Toggle individual Category in Multi-Select Set
           if (selectedCategories.has('all')) {
@@ -1081,6 +1517,282 @@
       };
     });
 
+    // Package sort toggle inside drawer
+    document.getElementById('btnPkgSort').onclick = () => {
+      pkgSortMode = pkgSortMode === 'recent' ? 'alpha' : 'recent';
+      document.getElementById('btnPkgSort').innerText = pkgSortMode === 'recent' ? 'Sort: Recent' : 'Sort: A-Z';
+      if (selectedNode) renderNodePackages(selectedNode);
+    };
+
+    // Refresh Delta Banner & What's New Changelog
+    function renderRefreshUI() {
+      const rd = (RAW_GRAPH_DATA.metadata && RAW_GRAPH_DATA.metadata.refresh_diff) || {};
+      const changedNodesCount = RAW_GRAPH_DATA.nodes.filter(n => n.change_status && n.change_status !== 'unchanged').length;
+      const newBtn = document.getElementById('btnFilterNew');
+      if (newBtn) {
+        newBtn.innerText = `✨ New (${changedNodesCount})`;
+        newBtn.classList.toggle('has-changes', changedNodesCount > 0);
+      }
+
+      const banner = document.getElementById('refreshBanner');
+      const bannerTxt = document.getElementById('refreshBannerText');
+      if (rd.has_previous) {
+        const hasAny = (rd.added_count || 0) + (rd.updated_count || 0) + (rd.removed_count || 0) > 0;
+        const prevLabel = rd.previous_refresh_at ? `Since ${rd.previous_refresh_at}` : 'Since previous refresh';
+        if (hasAny) {
+          bannerTxt.innerText = `✨ ${prevLabel}: +${rd.added_count || 0} new · ~${rd.updated_count || 0} updated · -${rd.removed_count || 0} removed · +${rd.new_packages_count || 0} pkgs (${rd.net_storage_human || '0 B'})`;
+        } else {
+          bannerTxt.innerText = `✅ ${prevLabel}: Environment unchanged`;
+        }
+        banner.classList.add('visible');
+      } else {
+        banner.classList.remove('visible');
+      }
+
+      // Populate What's New Panel
+      const metaEl = document.getElementById('whatsNewMeta');
+      const bodyEl = document.getElementById('whatsNewBody');
+      metaEl.innerText = rd.has_previous
+        ? `Comparing against ${rd.previous_refresh_at || 'previous refresh'} (Net: ${rd.net_storage_human || '0 B'})`
+        : 'Initial baseline captured';
+      bodyEl.innerHTML = '';
+
+      const addSection = (title, items, renderItem) => {
+        if (!items || items.length === 0) return;
+        const sec = document.createElement('div');
+        sec.style.display = 'flex';
+        sec.style.flexDirection = 'column';
+        sec.style.gap = '6px';
+        const lbl = document.createElement('span');
+        lbl.className = 'section-lbl';
+        lbl.innerText = `${title} (${items.length})`;
+        sec.appendChild(lbl);
+        items.forEach(item => sec.appendChild(renderItem(item)));
+        bodyEl.appendChild(sec);
+      };
+
+      addSection('🟢 Newly Downloaded / Added Nodes', rd.added_nodes || [], (a) => {
+        const row = document.createElement('div');
+        row.className = 'delta-item';
+        const left = document.createElement('span');
+        left.style.fontWeight = '600';
+        left.innerText = a.name;
+        const right = document.createElement('span');
+        right.style.color = '#34D399';
+        right.innerText = `${a.size_human}${a.installed_at ? ' · ' + a.installed_at : ''}`;
+        row.appendChild(left);
+        row.appendChild(right);
+        row.onclick = () => {
+          const target = Graph.graphData().nodes.find(n => n.id === a.id);
+          if (target) { selectNode(target); document.getElementById('whatsNewPanel').classList.remove('open'); }
+        };
+        return row;
+      });
+
+      addSection('📦 Newly Installed Packages', (rd.new_packages || []).slice(0, 30), (p) => {
+        const row = document.createElement('div');
+        row.className = 'delta-item';
+        const left = document.createElement('span');
+        left.innerText = `${p.name} v${p.version} (${p.node_name})`;
+        const right = document.createElement('span');
+        right.style.color = '#38BDF8';
+        right.innerText = p.installed_at ? p.installed_at.split(' ')[0] : 'NEW';
+        row.appendChild(left);
+        row.appendChild(right);
+        row.onclick = () => {
+          const target = Graph.graphData().nodes.find(n => n.id === p.node_id);
+          if (target) { selectNode(target); document.getElementById('whatsNewPanel').classList.remove('open'); }
+        };
+        return row;
+      });
+
+      addSection('⬆️ Upgraded Packages', (rd.upgraded_packages || []).slice(0, 20), (u) => {
+        const row = document.createElement('div');
+        row.className = 'delta-item';
+        const left = document.createElement('span');
+        left.innerText = `${u.name} (${u.node_name})`;
+        const right = document.createElement('span');
+        right.style.color = '#7DD3FC';
+        right.innerText = `${u.old_version} → ${u.new_version}`;
+        row.appendChild(left);
+        row.appendChild(right);
+        row.onclick = () => {
+          const target = Graph.graphData().nodes.find(n => n.id === u.node_id);
+          if (target) { selectNode(target); document.getElementById('whatsNewPanel').classList.remove('open'); }
+        };
+        return row;
+      });
+
+      addSection('🔴 Removed Since Last Refresh', rd.removed_nodes || [], (r) => {
+        const row = document.createElement('div');
+        row.className = 'delta-item';
+        row.style.cursor = 'default';
+        const left = document.createElement('span');
+        left.style.color = '#FCA5A5';
+        left.innerText = r.name;
+        const right = document.createElement('span');
+        right.style.color = 'var(--text-muted)';
+        right.innerText = r.size_human || '';
+        row.appendChild(left);
+        row.appendChild(right);
+        return row;
+      });
+
+      if (bodyEl.children.length === 0) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'color: var(--text-muted); font-size: 0.8rem;';
+        empty.innerText = 'No additions, package downloads, upgrades, or removals since the previous refresh.';
+        bodyEl.appendChild(empty);
+      }
+    }
+
+    document.getElementById('btnWhatsNewDetails').onclick = () => {
+      document.getElementById('whatsNewPanel').classList.toggle('open');
+    };
+    document.getElementById('btnCloseWhatsNew').onclick = () => {
+      document.getElementById('whatsNewPanel').classList.remove('open');
+    };
+    document.getElementById('btnCloseBanner').onclick = () => {
+      document.getElementById('refreshBanner').classList.remove('visible');
+    };
+
+    // Bottom Time Scrubber Logic
+    function fmtShortDate(ts) {
+      if (!ts || !isFinite(ts)) return 'Now';
+      const d = new Date(ts * 1000);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function initTimeline() {
+      const tl = (RAW_GRAPH_DATA.metadata && RAW_GRAPH_DATA.metadata.timeline) || {};
+      const events = tl.events || [];
+      const minTs = Number(tl.min_ts || Math.floor(Date.now() / 1000) - 86400 * 30);
+      const maxTs = Number(tl.max_ts || Math.floor(Date.now() / 1000));
+      const span = Math.max(1, maxTs - minTs);
+
+      document.getElementById('tlMinDate').innerText = fmtShortDate(minTs);
+      document.getElementById('tlMaxDate').innerText = fmtShortDate(maxTs);
+
+      // Render tick histogram on timeline track
+      const dotsEl = document.getElementById('timelineDots');
+      dotsEl.innerHTML = '';
+      const buckets = {};
+      events.forEach(ev => {
+        const pct = Math.max(0, Math.min(100, Math.round(((ev.ts - minTs) / span) * 100)));
+        if (!buckets[pct]) buckets[pct] = { count: 0, hasNew: false, sample: ev };
+        buckets[pct].count += 1;
+        if (ev.change_status === 'new') buckets[pct].hasNew = true;
+      });
+      Object.entries(buckets).forEach(([pct, b]) => {
+        const tick = document.createElement('div');
+        tick.className = 'tl-tick' + (b.hasNew ? ' is-new' : '');
+        tick.style.left = `${pct}%`;
+        tick.style.height = `${Math.min(20, 5 + b.count * 2.5)}px`;
+        dotsEl.appendChild(tick);
+      });
+
+      const slider = document.getElementById('timelineSlider');
+      const readout = document.getElementById('timelineReadout');
+      const hoverInfo = document.getElementById('tlHoverInfo');
+
+      function applyTimelineState() {
+        const val = Number(slider.value);
+        const nowSec = Math.floor(Date.now() / 1000);
+        timelineMinTs = timelineWindowDays === 'all' ? 0 : (nowSec - Number(timelineWindowDays) * 86400);
+        const effectiveMin = Math.max(minTs, timelineMinTs || minTs);
+        const effectiveSpan = Math.max(1, maxTs - effectiveMin);
+
+        if (val >= 1000) {
+          timelineCutoffTs = Infinity;
+        } else {
+          timelineCutoffTs = effectiveMin + (val / 1000) * effectiveSpan;
+        }
+
+        const filtered = getFilteredData();
+        Graph.graphData(filtered);
+        const totalAll = RAW_GRAPH_DATA.nodes.length;
+        const winLabel = timelineWindowDays === 'all' ? 'All time' : `Last ${timelineWindowDays}d`;
+        const cutoffLabel = timelineCutoffTs === Infinity ? 'Now' : fmtShortDate(timelineCutoffTs);
+        readout.innerText = `${winLabel} → ${cutoffLabel} (${filtered.nodes.length}/${totalAll})`;
+
+        const nearby = events.filter(e => Math.abs(e.ts - (timelineCutoffTs === Infinity ? maxTs : timelineCutoffTs)) < effectiveSpan * 0.04);
+        if (nearby.length > 0 && val < 1000) {
+          hoverInfo.innerText = `${nearby[0].date}: ${nearby[0].name}${nearby.length > 1 ? ` (+${nearby.length - 1} more)` : ''}`;
+        } else {
+          hoverInfo.innerText = `${events.length} tracked install events`;
+        }
+      }
+
+      slider.oninput = applyTimelineState;
+
+      document.querySelectorAll('#timelineBar .tl-btn[data-window]').forEach(btn => {
+        btn.onclick = () => {
+          document.querySelectorAll('#timelineBar .tl-btn[data-window]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          timelineWindowDays = btn.dataset.window;
+          slider.value = '1000';
+          applyTimelineState();
+        };
+      });
+
+      const playBtn = document.getElementById('btnTimelinePlay');
+      playBtn.onclick = () => {
+        if (timelinePlayTimer) {
+          clearInterval(timelinePlayTimer);
+          timelinePlayTimer = null;
+          playBtn.innerText = '▶ Play';
+          return;
+        }
+        if (Number(slider.value) >= 1000) slider.value = '0';
+        playBtn.innerText = '⏸ Pause';
+        timelinePlayTimer = setInterval(() => {
+          const next = Math.min(1000, Number(slider.value) + 25);
+          slider.value = String(next);
+          applyTimelineState();
+          if (next >= 1000) {
+            clearInterval(timelinePlayTimer);
+            timelinePlayTimer = null;
+            playBtn.innerText = '▶ Play';
+          }
+        }, 180);
+      };
+
+      applyTimelineState();
+    }
+
+    document.getElementById('btnTimeline').onclick = () => {
+      const bar = document.getElementById('timelineBar');
+      const btn = document.getElementById('btnTimeline');
+      bar.classList.toggle('open');
+      btn.classList.toggle('active', bar.classList.contains('open'));
+    };
+
+    document.getElementById('btnRefresh').onclick = async () => {
+      if (window.location.protocol === 'file:') {
+        showToast("Run 'depradar' or 'depradar serve' to refresh scan");
+        return;
+      }
+      const btn = document.getElementById('btnRefresh');
+      btn.innerText = '⏳';
+      try {
+        const resp = await fetch('/api/refresh', { method: 'POST' });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const newGraph = await resp.json();
+        RAW_GRAPH_DATA = newGraph;
+        renderRefreshUI();
+        initTimeline();
+        const rd = (newGraph.metadata && newGraph.metadata.refresh_diff) || {};
+        showToast(`✅ Refreshed: +${rd.added_count || 0} new, ~${rd.updated_count || 0} updated, +${rd.new_packages_count || 0} pkgs`);
+      } catch (err) {
+        showToast('Refresh failed (live server required)');
+      } finally {
+        btn.innerText = '🔄';
+      }
+    };
+
+    renderRefreshUI();
+    initTimeline();
+
     // Search Input
     const searchInput = document.getElementById('searchInput');
     searchInput.oninput = (e) => {
@@ -1095,6 +1807,7 @@
       }
       if (e.key === 'Escape') {
         closeDrawer();
+        document.getElementById('whatsNewPanel').classList.remove('open');
       }
     });
 
@@ -1121,9 +1834,7 @@
     document.getElementById('btnCopyCmd').onclick = () => {
       const text = document.getElementById('dCmdText').innerText;
       navigator.clipboard.writeText(text).then(() => {
-        const toast = document.getElementById('toast');
-        toast.classList.add('show');
-        setTimeout(() => toast.classList.remove('show'), 2200);
+        showToast('Command copied to clipboard!');
       });
     };
 
