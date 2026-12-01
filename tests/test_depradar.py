@@ -324,5 +324,80 @@ class TestRefreshDiffAndTimeline(unittest.TestCase):
             wn_txt = format_whats_new_cli(g.metadata["refresh_diff"])
             self.assertIn("First refresh recorded", wn_txt)
 
+
+class TestSecurityPerfAndPolish(unittest.TestCase):
+
+    def test_generator_escapes_script_breakout(self):
+        import tempfile
+        from depradar.generator import generate_html
+        with tempfile.TemporaryDirectory() as tmp:
+            out_html = Path(tmp) / "xss.html"
+            g = GraphData(nodes=[
+                Node(
+                    id="download:evil", name="</script><script>alert(1)</script>",
+                    category="Desktop & System", type="download", path="/tmp/evil",
+                    size_bytes=100, size_human="100 B", last_used="2026-11-30",
+                    days_inactive=0, status="active",
+                )
+            ])
+            generate_html(g, out_html)
+            html = out_html.read_text(encoding="utf-8")
+            self.assertNotIn("</script><script>alert(1)</script>", html)
+            self.assertIn("\\u003c/script\\u003e", html)
+
+    def test_server_prune_blocks_sensitive_paths_and_cross_origin(self):
+        from depradar.server import is_safe_prune_target, is_allowed_origin
+        home = Path.home().resolve()
+        self.assertFalse(is_safe_prune_target(home, home))
+        self.assertFalse(is_safe_prune_target(Path("/"), home))
+        self.assertFalse(is_safe_prune_target(home / ".ssh", home))
+        self.assertFalse(is_safe_prune_target(home / ".agents" / ".env", home))
+        self.assertFalse(is_safe_prune_target(Path("/etc/passwd"), home))
+        self.assertTrue(is_safe_prune_target(home / "Projects" / "demo" / ".venv", home))
+
+        self.assertTrue(is_allowed_origin(None, 8080))
+        self.assertTrue(is_allowed_origin("http://localhost:8080", 8080))
+        self.assertTrue(is_allowed_origin("http://127.0.0.1:8080", 8080))
+        self.assertFalse(is_allowed_origin("https://evil.example", 8080))
+
+    def test_code_scanner_extracts_toplevel_and_lazy_imports(self):
+        import tempfile
+        from depradar.scanners.code_scanner import extract_python_imports
+        with tempfile.TemporaryDirectory() as tmp:
+            py_file = Path(tmp) / "mod.py"
+            py_file.write_text(
+                "import os\nimport requests\nfrom bs4 import BeautifulSoup\n"
+                "def helper():\n    import httpx\n    from pydantic import BaseModel\n    return 1 + 2\n",
+                encoding="utf-8",
+            )
+            imps = extract_python_imports(py_file)
+            self.assertIn("requests", imps)
+            self.assertIn("bs4", imps)
+            self.assertIn("httpx", imps)
+            self.assertIn("pydantic", imps)
+            self.assertNotIn("os", imps)
+
+    def test_online_audit_maps_findings_to_affected_nodes(self):
+        import io
+        import json
+        from unittest.mock import patch
+        node = Node(
+            id="venv:myproj", name="myproj (.venv)", category="AI & Agents",
+            type="python-venv", path="/tmp/myproj/.venv", size_bytes=100, size_human="100 B",
+            last_used="2026-11-30", days_inactive=0, status="active",
+            installed_packages=[{"name": "httpx", "version": "0.24.0"}],
+        )
+        graph = GraphData(nodes=[node])
+        fake_resp = io.BytesIO(json.dumps({
+            "results": [{"vulns": [{"id": "GHSA-test-1234", "summary": "Test advisory"}]}]
+        }).encode("utf-8"))
+        fake_resp.__enter__ = lambda s: s
+        fake_resp.__exit__ = lambda s, *a: None
+        with patch("urllib.request.urlopen", return_value=fake_resp):
+            res = audit_packages(graph, online=True)
+        self.assertEqual(res["total_vulnerabilities_found"], 1)
+        self.assertEqual(res["findings"][0]["node_id"], "venv:myproj")
+        self.assertEqual(res["findings"][0]["node_name"], "myproj (.venv)")
+
 if __name__ == "__main__":
     unittest.main()

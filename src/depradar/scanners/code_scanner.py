@@ -62,48 +62,49 @@ KNOWN_LIBRARY_ROLES = {
     "ipykernel": ("Jupyter Kernel Core", "Connects Jupyter notebook client to Python execution environment")
 }
 
-def extract_python_imports(file_path: Path) -> Set[str]:
-    imports = set()
+def _extract_imports_from_source(source: str, filename: str = "<unknown>") -> Set[str]:
+    """Extracts imported top-level package names by traversing only statement-bearing AST blocks."""
+    imports: Set[str] = set()
     try:
-        content = file_path.read_text(encoding="utf-8", errors="ignore")
-        tree = ast.parse(content, filename=str(file_path))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    pkg = alias.name.split(".")[0]
-                    if pkg and pkg not in STDLIB_MODULES and not pkg.startswith("_"):
-                        imports.add(pkg)
-            elif isinstance(node, ast.ImportFrom):
-                if node.module:
-                    pkg = node.module.split(".")[0]
-                    if pkg and pkg not in STDLIB_MODULES and not pkg.startswith("_") and node.level == 0:
-                        imports.add(pkg)
+        tree = ast.parse(source, filename=filename)
     except Exception:
-        pass
+        return imports
+
+    stack = list(getattr(tree, "body", ()))
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                pkg = alias.name.split(".")[0]
+                if pkg and pkg not in STDLIB_MODULES and not pkg.startswith("_"):
+                    imports.add(pkg)
+        elif isinstance(node, ast.ImportFrom):
+            if node.module and node.level == 0:
+                pkg = node.module.split(".")[0]
+                if pkg and pkg not in STDLIB_MODULES and not pkg.startswith("_"):
+                    imports.add(pkg)
+        else:
+            for attr in ("body", "orelse", "finalbody", "handlers", "cases"):
+                children = getattr(node, attr, None)
+                if children:
+                    stack.extend(children)
     return imports
 
+def extract_python_imports(file_path: Path) -> Set[str]:
+    try:
+        content = file_path.read_text(encoding="utf-8", errors="ignore")
+        return _extract_imports_from_source(content, filename=str(file_path))
+    except Exception:
+        return set()
+
 def extract_notebook_imports(file_path: Path) -> Set[str]:
-    imports = set()
+    imports: Set[str] = set()
     try:
         data = json.loads(file_path.read_text(encoding="utf-8", errors="ignore"))
         for cell in data.get("cells", []):
             if cell.get("cell_type") == "code":
                 lines = [l for l in cell.get("source", []) if not l.strip().startswith(("%", "!"))]
-                try:
-                    tree = ast.parse("".join(lines))
-                    for node in ast.walk(tree):
-                        if isinstance(node, ast.Import):
-                            for alias in node.names:
-                                pkg = alias.name.split(".")[0]
-                                if pkg and pkg not in STDLIB_MODULES and not pkg.startswith("_"):
-                                    imports.add(pkg)
-                        elif isinstance(node, ast.ImportFrom):
-                            if node.module:
-                                pkg = node.module.split(".")[0]
-                                if pkg and pkg not in STDLIB_MODULES and not pkg.startswith("_") and node.level == 0:
-                                    imports.add(pkg)
-                except Exception:
-                    pass
+                imports.update(_extract_imports_from_source("".join(lines), filename=str(file_path)))
     except Exception:
         pass
     return imports
@@ -184,8 +185,9 @@ def scan_code_imports(home: Path, target_projects: List[Tuple[str, str, Path]]) 
         imported_libs: Set[str] = set()
 
         # Traverse source files
+        skip_dirs = {".git", "node_modules", ".venv", "venv", "__pycache__", ".next", "dist", "build", "target", ".tox", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".turbo", ".nuxt"}
         for root, dirs, files in os.walk(proj_dir):
-            dirs[:] = [d for d in dirs if d not in [".git", "node_modules", ".venv", "venv", "__pycache__", ".next", "dist"]]
+            dirs[:] = [d for d in dirs if d not in skip_dirs]
             for f in files:
                 fp = Path(root) / f
                 if f.endswith(".py"):

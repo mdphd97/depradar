@@ -97,7 +97,11 @@ def audit_packages(graph: GraphData, online: bool = False) -> Dict[str, Any]:
     # 2. Optional Online OSV Batch Query
     if online and packages_to_check:
         try:
-            unique_pkgs = list({(p["name"], p["version"]) for p in packages_to_check})[:40]
+            pkg_to_nodes: Dict[tuple, List[Dict[str, str]]] = {}
+            for item in packages_to_check:
+                pkg_to_nodes.setdefault((item["name"], item["version"]), []).append(item)
+
+            unique_pkgs = list(pkg_to_nodes.keys())[:100]
             osv_queries = [
                 {"package": {"name": name, "ecosystem": "PyPI"}, "version": ver}
                 for name, ver in unique_pkgs
@@ -106,7 +110,7 @@ def audit_packages(graph: GraphData, online: bool = False) -> Dict[str, Any]:
             req = urllib.request.Request(
                 "https://api.osv.dev/v1/querybatch",
                 data=req_data,
-                headers={"Content-Type": "application/json", "User-Agent": "DepRadar-Audit/0.1"}
+                headers={"Content-Type": "application/json", "User-Agent": "DepRadar-Audit/0.3"}
             )
             with urllib.request.urlopen(req, timeout=4) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
@@ -115,17 +119,21 @@ def audit_packages(graph: GraphData, online: bool = False) -> Dict[str, Any]:
                     vulns = res.get("vulns", [])
                     if vulns:
                         pkg_info = unique_pkgs[idx]
+                        affected_nodes = pkg_to_nodes.get(pkg_info, [])
                         for v in vulns[:2]:
-                            findings.append({
-                                "node_id": "global",
-                                "node_name": "Audited Environment",
-                                "package": pkg_info[0],
-                                "installed_version": pkg_info[1],
-                                "cve": v.get("id", "Advisory"),
-                                "severity": "HIGH",
-                                "summary": v.get("summary", "Security vulnerability in package version"),
-                                "fixed_in": "Latest patch release"
-                            })
+                            cve_id = v.get("id", "Advisory")
+                            summary = v.get("summary", "Security vulnerability in package version")
+                            for node_item in affected_nodes:
+                                findings.append({
+                                    "node_id": node_item["node_id"],
+                                    "node_name": node_item["node_name"],
+                                    "package": pkg_info[0],
+                                    "installed_version": pkg_info[1],
+                                    "cve": cve_id,
+                                    "severity": "HIGH",
+                                    "summary": summary,
+                                    "fixed_in": "Latest patch release"
+                                })
         except Exception:
             pass
 

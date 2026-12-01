@@ -112,10 +112,10 @@ def get_dist_info_packages(vpath: Path) -> List[Dict[str, Any]]:
 def get_installed_packages(uv_bin: Optional[Path], py_bin: Optional[Path], vpath: Optional[Path] = None) -> List[Dict[str, Any]]:
     """Extracts package names, versions, and install timestamps from a python environment."""
     dist_pkgs = get_dist_info_packages(vpath) if vpath else []
-    dist_by_name = {p["name"].lower().replace("_", "-"): p for p in dist_pkgs}
+    if dist_pkgs:
+        return dist_pkgs
 
     pkgs: List[Dict[str, Any]] = []
-    seen = set()
     try:
         if py_bin and py_bin.exists():
             cmd = [str(uv_bin), "pip", "list", "--python", str(py_bin)] if (uv_bin and uv_bin.exists()) else [str(py_bin), "-m", "pip", "list"]
@@ -123,25 +123,16 @@ def get_installed_packages(uv_bin: Optional[Path], py_bin: Optional[Path], vpath
             for l in res.splitlines():
                 parts = l.split()
                 if len(parts) >= 2 and parts[0] not in ("Package", "Using") and not parts[0].startswith("-"):
-                    norm = parts[0].lower().replace("_", "-")
-                    seen.add(norm)
-                    meta = dist_by_name.get(norm, {})
                     pkgs.append({
                         "name": parts[0],
                         "version": parts[1],
-                        "installed_at": meta.get("installed_at", ""),
-                        "installed_ts": meta.get("installed_ts", 0.0),
-                        "install_source": meta.get("install_source", ""),
+                        "installed_at": "",
+                        "installed_ts": 0.0,
+                        "install_source": "",
                     })
     except Exception:
         pass
 
-    if not pkgs and dist_pkgs:
-        return dist_pkgs
-
-    for norm, meta in dist_by_name.items():
-        if norm not in seen:
-            pkgs.append(meta)
     return pkgs
 
 def scan_python(home: Path) -> Tuple[List[Node], List[Link]]:
@@ -232,6 +223,7 @@ def scan_python(home: Path) -> Tuple[List[Node], List[Link]]:
         for root, dirs, files in os.walk(sdir):
             dirs[:] = [d for d in dirs if d not in [".git", "node_modules", ".cache", "snap", ".gemini", ".local", "AppData", "Library"]]
             if "pyvenv.cfg" in files:
+                dirs.clear()
                 vpath = Path(root)
                 if str(vpath) in seen_venvs:
                     continue

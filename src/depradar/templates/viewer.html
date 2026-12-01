@@ -7,21 +7,25 @@
   <!-- D3.js and Force Graph Library -->
   <script src="https://unpkg.com/d3@7/dist/d3.min.js"></script>
   <script src="https://unpkg.com/force-graph@1.43.5/dist/force-graph.min.js"></script>
-  <!-- Inter Font -->
+  <!-- IBM Plex Sans & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
     :root {
+      color-scheme: dark;
       --bg: #090d16;
-      --surface: rgba(17, 24, 39, 0.75);
-      --border: rgba(255, 255, 255, 0.08);
+      --surface: rgba(17, 24, 39, 0.86);
+      --border: rgba(255, 255, 255, 0.1);
       --text: #F3F4F6;
       --text-muted: #9CA3AF;
       --primary: #38BDF8;
       --active: #10B981;
       --inactive: #F59E0B;
       --stale: #EF4444;
+      --shadow-panel: 0 12px 32px rgba(0, 0, 0, 0.55);
+      --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
       --cat-ai: #8B5CF6;
       --cat-ds: #38BDF8;
       --cat-auto: #F59E0B;
@@ -31,21 +35,55 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html {
+      font-size: 16px;
+      accent-color: var(--primary);
+      scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+    }
     body {
       background: var(--bg);
       color: var(--text);
-      font-family: 'Inter', sans-serif;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      line-height: 1.45;
       overflow: hidden;
       width: 100vw;
       height: 100vh;
     }
 
-    #graph-container {
+    ::selection {
+      background: rgba(56, 189, 248, 0.28);
+      color: #FFFFFF;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    main {
+      position: relative;
       width: 100vw;
       height: 100vh;
+    }
+
+    #graph-container {
+      width: 100%;
+      height: 100%;
       position: absolute;
-      top: 0;
-      left: 0;
+      inset: 0;
       z-index: 1;
     }
 
@@ -59,14 +97,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
-      padding: 12px 20px;
+      padding: 10px 18px;
       background: var(--surface);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid var(--border);
       border-radius: 14px;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      box-shadow: var(--shadow-panel);
     }
 
     .brand {
@@ -78,42 +117,34 @@
       letter-spacing: -0.02em;
     }
 
-    .radar-pulse {
-      width: 12px;
-      height: 12px;
-      background: var(--primary);
-      border-radius: 50%;
-      box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
-      animation: pulse 2s infinite;
-    }
-
-    @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7); }
-      70% { box-shadow: 0 0 0 10px rgba(56, 189, 248, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    .brand-icon {
+      width: 22px;
+      height: 22px;
+      color: var(--primary);
+      flex-shrink: 0;
     }
 
     .search-box {
       position: relative;
       flex: 1;
-      max-width: 380px;
+      min-width: 200px;
+      max-width: 340px;
     }
 
     .search-box input {
       width: 100%;
       padding: 8px 14px 8px 34px;
-      background: rgba(0, 0, 0, 0.4);
+      background: rgba(0, 0, 0, 0.45);
       border: 1px solid var(--border);
       border-radius: 8px;
       color: var(--text);
-      font-size: 0.88rem;
-      outline: none;
-      transition: all 0.2s ease;
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      transition: border-color 0.2s ease;
     }
 
     .search-box input:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
     }
 
     .search-box svg {
@@ -124,24 +155,30 @@
       width: 15px;
       height: 15px;
       fill: var(--text-muted);
+      pointer-events: none;
     }
 
     .filters {
       display: flex;
       gap: 6px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .filter-btn {
-      padding: 6px 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.04);
       color: var(--text-muted);
+      font-family: var(--font-sans);
       font-size: 0.78rem;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
     .filter-btn:hover {
@@ -158,7 +195,7 @@
     .filter-btn.stale-btn.active {
       background: rgba(239, 68, 68, 0.2);
       border-color: var(--stale);
-      color: var(--stale);
+      color: #FCA5A5;
     }
 
     .filter-btn.new-btn {
@@ -167,10 +204,9 @@
     }
 
     .filter-btn.new-btn.has-changes {
-      background: rgba(16, 185, 129, 0.12);
-      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.55);
       color: #34D399;
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.18);
     }
 
     .filter-btn.new-btn.active {
@@ -212,13 +248,13 @@
       background: rgba(56, 189, 248, 0.15);
       border: 1px solid rgba(56, 189, 248, 0.35);
       color: var(--primary);
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 6px;
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.15s;
+      transition: background-color 0.15s, color 0.15s;
     }
     .banner-btn:hover { background: var(--primary); color: #050811; }
 
@@ -241,7 +277,7 @@
       display: none;
       flex-direction: column;
       gap: 14px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      box-shadow: var(--shadow-panel);
     }
 
     #whatsNewPanel.open { display: flex; }
@@ -255,9 +291,9 @@
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--border);
       border-radius: 8px;
-      font-size: 0.78rem;
+      font-size: 0.8125rem;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s;
     }
 
     .delta-item:hover {
@@ -274,7 +310,7 @@
       width: min(680px, calc(100vw - 440px));
       min-width: 340px;
       z-index: 12;
-      background: rgba(13, 19, 32, 0.9);
+      background: rgba(13, 19, 32, 0.92);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(56, 189, 248, 0.22);
@@ -282,8 +318,8 @@
       padding: 10px 16px 12px;
       display: none;
       flex-direction: column;
-      gap: 8px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      gap: 6px;
+      box-shadow: var(--shadow-panel);
     }
 
     #timelineBar.open { display: flex; }
@@ -300,18 +336,23 @@
       display: flex;
       align-items: center;
       gap: 6px;
+      flex-wrap: wrap;
     }
 
     .tl-btn {
-      padding: 4px 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.05);
       color: var(--text-muted);
-      font-size: 0.72rem;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
     }
 
     .tl-btn:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.25); }
@@ -324,12 +365,12 @@
     .timeline-readout {
       font-size: 0.75rem;
       color: #CBD5E1;
-      font-family: 'Fira Code', monospace;
+      font-family: var(--font-mono);
     }
 
     .timeline-track-wrap {
       position: relative;
-      height: 26px;
+      height: 36px;
       display: flex;
       align-items: center;
     }
@@ -343,48 +384,101 @@
 
     .tl-tick {
       position: absolute;
-      bottom: 4px;
+      bottom: 6px;
       width: 3px;
       border-radius: 2px;
-      background: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.5);
       transform: translateX(-50%);
     }
 
     .tl-tick.is-new {
       background: #10B981;
-      box-shadow: 0 0 6px rgba(16, 185, 129, 0.8);
     }
 
     #timelineSlider {
+      --slider-track-size: 0.35rem;
+      --slider-thumb-size: 1rem;
+      --slider-track-radius: 999px;
+      --slider-thumb-radius: 50%;
+      --slider-track-color: rgba(255, 255, 255, 0.18);
+      --slider-fill-color: #38BDF8;
+      --slider-thumb-color: #38BDF8;
+      --attr-min: 0;
+      --attr-max: 1000;
+      --control-value: 1000;
+      --slider-progress: calc(progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%);
       position: relative;
-      width: 100%;
       appearance: none;
-      -webkit-appearance: none;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      outline: none;
+      inline-size: 100%;
+      block-size: 2.25rem;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
       cursor: pointer;
       z-index: 2;
     }
 
+    @supports not (opacity: progress(1, 0, 100)) {
+      #timelineSlider {
+        --slider-progress: calc((var(--control-value) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%);
+      }
+    }
+
+    #timelineSlider::-webkit-slider-runnable-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: linear-gradient(
+        to right,
+        var(--slider-fill-color) var(--slider-progress),
+        var(--slider-track-color) var(--slider-progress)
+      );
+    }
+
     #timelineSlider::-webkit-slider-thumb {
       -webkit-appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #38BDF8;
+      appearance: none;
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
       border: 2px solid #090D16;
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
-      cursor: pointer;
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    #timelineSlider::-moz-range-track {
+      block-size: var(--slider-track-size);
+      border: 0;
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-track-color);
+    }
+
+    #timelineSlider::-moz-range-progress {
+      block-size: var(--slider-track-size);
+      border-radius: var(--slider-track-radius);
+      background: var(--slider-fill-color);
+    }
+
+    #timelineSlider::-moz-range-thumb {
+      inline-size: var(--slider-thumb-size);
+      block-size: var(--slider-thumb-size);
+      border: 2px solid #090D16;
+      border-radius: var(--slider-thumb-radius);
+      background: var(--slider-thumb-color);
+    }
+
+    #timelineSlider:focus-visible {
+      outline: 2px solid var(--slider-fill-color);
+      outline-offset: 4px;
     }
 
     .timeline-axis {
       display: flex;
       justify-content: space-between;
-      font-size: 0.67rem;
+      font-size: 0.75rem;
       color: var(--text-muted);
-      font-family: 'Fira Code', monospace;
+      font-family: var(--font-mono);
     }
 
     .pkg-pill-new {
@@ -408,14 +502,20 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.05);
       color: var(--text);
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .icon-btn svg, .filter-btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
     }
 
     .icon-btn:hover {
@@ -434,9 +534,10 @@
       padding: 12px 18px;
       border: 1px solid var(--border);
       border-radius: 12px;
-      font-size: 0.8rem;
+      font-size: 0.8125rem;
       display: flex;
       gap: 18px;
+      box-shadow: var(--shadow-panel);
     }
 
     .stat-item {
@@ -449,11 +550,12 @@
       font-size: 1.1rem;
       font-weight: 700;
       color: var(--text);
+      font-variant-numeric: tabular-nums;
     }
 
     .stat-item .lbl {
       color: var(--text-muted);
-      font-size: 0.7rem;
+      font-size: 0.75rem;
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
@@ -474,6 +576,7 @@
       align-items: center;
       gap: 16px;
       font-size: 0.75rem;
+      box-shadow: var(--shadow-panel);
     }
 
     .legend-item {
@@ -481,6 +584,7 @@
       align-items: center;
       gap: 6px;
       color: var(--text-muted);
+      white-space: nowrap;
     }
 
     .dot {
@@ -496,7 +600,8 @@
       right: 20px;
       bottom: 20px;
       width: 380px;
-      background: rgba(13, 19, 32, 0.92);
+      max-width: calc(100vw - 32px);
+      background: rgba(13, 19, 32, 0.94);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border: 1px solid var(--border);
@@ -507,13 +612,23 @@
       flex-direction: column;
       gap: 16px;
       transform: translateX(420px);
-      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: -10px 0 30px rgba(0, 0, 0, 0.6);
+      visibility: hidden;
+      box-shadow: var(--shadow-panel);
       overflow-y: auto;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      #drawer {
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.28s;
+      }
+      #toast {
+        transition: opacity 0.22s ease, transform 0.22s ease;
+      }
     }
 
     #drawer.open {
       transform: translateX(0);
+      visibility: visible;
     }
 
     .drawer-header {
@@ -535,10 +650,15 @@
       border: none;
       color: var(--text-muted);
       cursor: pointer;
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       line-height: 1;
+      min-width: 28px;
+      min-height: 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       padding: 2px 6px;
-      border-radius: 4px;
+      border-radius: 6px;
     }
 
     .close-btn:hover { color: #FFF; background: rgba(255, 255, 255, 0.1); }
@@ -552,7 +672,7 @@
     .badge {
       padding: 4px 10px;
       border-radius: 20px;
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -560,7 +680,7 @@
 
     .badge-status-active { background: rgba(16, 185, 129, 0.2); color: var(--active); border: 1px solid rgba(16, 185, 129, 0.4); }
     .badge-status-inactive { background: rgba(245, 158, 11, 0.2); color: var(--inactive); border: 1px solid rgba(245, 158, 11, 0.4); }
-    .badge-status-stale { background: rgba(239, 68, 68, 0.2); color: var(--stale); border: 1px solid rgba(239, 68, 68, 0.4); }
+    .badge-status-stale { background: rgba(239, 68, 68, 0.2); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.4); }
     .badge-category { background: rgba(255, 255, 255, 0.08); color: var(--text); border: 1px solid var(--border); }
 
     .drawer-section {
@@ -570,7 +690,7 @@
     }
 
     .section-lbl {
-      font-size: 0.72rem;
+      font-size: 0.75rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--text-muted);
@@ -582,13 +702,13 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px 12px;
-      font-size: 0.85rem;
-      line-height: 1.4;
-      word-break: break-all;
+      font-size: 0.875rem;
+      line-height: 1.45;
+      word-break: break-word;
     }
 
     .mono-code {
-      font-family: 'Fira Code', monospace;
+      font-family: var(--font-mono);
       font-size: 0.78rem;
       background: #050811;
       padding: 8px 10px;
@@ -605,12 +725,13 @@
       background: rgba(56, 189, 248, 0.15);
       border: 1px solid rgba(56, 189, 248, 0.4);
       color: var(--primary);
-      padding: 4px 8px;
+      padding: 5px 10px;
       border-radius: 4px;
       cursor: pointer;
-      font-size: 0.7rem;
+      font-size: 0.75rem;
+      font-weight: 600;
       white-space: nowrap;
-      transition: all 0.15s;
+      transition: background-color 0.15s, color 0.15s;
     }
 
     .copy-btn:hover {
@@ -632,9 +753,9 @@
       background: rgba(255, 255, 255, 0.03);
       border: 1px solid var(--border);
       border-radius: 6px;
-      font-size: 0.8rem;
+      font-size: 0.8125rem;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
     }
 
     .dep-pill:hover {
@@ -648,23 +769,32 @@
       position: absolute;
       top: 90px;
       left: 50%;
-      transform: translateX(-50%) translateY(-20px);
+      transform: translateX(-50%) translateY(-16px);
       background: #10B981;
-      color: #000;
+      color: #050811;
       font-weight: 600;
       padding: 8px 18px;
       border-radius: 20px;
-      font-size: 0.82rem;
+      font-size: 0.875rem;
       opacity: 0;
       pointer-events: none;
-      transition: all 0.25s ease;
       z-index: 100;
-      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+      box-shadow: var(--shadow-panel);
     }
 
     #toast.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 960px) {
+      header { padding: 10px 12px; gap: 8px; }
+      .search-box { max-width: 100%; order: 3; flex-basis: 100%; }
+      #timelineBar { width: calc(100vw - 32px); min-width: 0; bottom: 68px; }
+      .stats-overlay { display: none; }
+      .legend-overlay { width: calc(100vw - 32px); justify-content: center; flex-wrap: wrap; gap: 10px; border-radius: 12px; bottom: 12px; }
+      #refreshBanner { max-width: calc(100vw - 32px); top: 132px; }
+      #whatsNewPanel { top: 176px; width: calc(100vw - 32px); }
     }
   </style>
 </head>
@@ -673,82 +803,99 @@
   <!-- Top Navigation Bar -->
   <header>
     <div class="brand">
-      <div class="radar-pulse"></div>
+      <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" opacity="0.35"/>
+        <circle cx="12" cy="12" r="5" opacity="0.65"/>
+        <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+        <path d="M12 12 L18.5 5.5"/>
+      </svg>
       <span>DepRadar</span>
     </div>
 
     <div class="search-box">
-      <svg viewBox="0 0 24 24"><path d="M10 18a7.952 7.952 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.952 7.952 0 0 0 18 10c0-4.411-3.589-8-8-8s-8 3.589-8 8 3.589 8 8 8zm0-14c3.309 0 6 2.691 6 6s-2.691 6-6 6-6-2.691-6-6 2.691-6 6-6z"/></svg>
+      <label for="searchInput" class="visually-hidden">Search tool, runtime, or package</label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18a7.952 7.952 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.952 7.952 0 0 0 18 10c0-4.411-3.589-8-8-8s-8 3.589-8 8 3.589 8 8 8zm0-14c3.309 0 6 2.691 6 6s-2.691 6-6 6-6-2.691-6-6 2.691-6 6-6z"/></svg>
       <input type="text" id="searchInput" placeholder="Search tool, runtime, or package... (Press /)">
     </div>
 
-    <div class="filters">
-      <button class="filter-btn active" data-filter="all">All</button>
-      <button class="filter-btn new-btn" id="btnFilterNew" data-filter="new">✨ New (0)</button>
-      <button class="filter-btn stale-btn" data-filter="stale">🔴 Stale Only</button>
-      <button class="filter-btn" data-filter="AI & Agents">AI Stack</button>
-      <button class="filter-btn" data-filter="Data Science & ML">Data Science</button>
-      <button class="filter-btn" data-filter="Automation & Scraping">Automation</button>
-      <button class="filter-btn" data-filter="Fullstack Web">Web Apps</button>
-      <button class="filter-btn" data-filter="Desktop & System">Desktop & System</button>
-    </div>
+    <nav class="filters" aria-label="Graph filters">
+      <button type="button" class="filter-btn active" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="filter-btn new-btn" id="btnFilterNew" data-filter="new" aria-pressed="false">New (0)</button>
+      <button type="button" class="filter-btn stale-btn" data-filter="stale" aria-pressed="false">Stale Only</button>
+      <button type="button" class="filter-btn" data-filter="AI & Agents" aria-pressed="false">AI Stack</button>
+      <button type="button" class="filter-btn" data-filter="Data Science & ML" aria-pressed="false">Data Science</button>
+      <button type="button" class="filter-btn" data-filter="Automation & Scraping" aria-pressed="false">Automation</button>
+      <button type="button" class="filter-btn" data-filter="Fullstack Web" aria-pressed="false">Web Apps</button>
+      <button type="button" class="filter-btn" data-filter="Desktop & System" aria-pressed="false">Desktop &amp; System</button>
+    </nav>
 
     <div class="action-btns">
-      <button class="icon-btn active" id="btnTimeline" title="Toggle Install Timeline Scrubber">🕒</button>
-      <button class="icon-btn" id="btnRefresh" title="Refresh Scan (Live Server)">🔄</button>
-      <button class="icon-btn" id="btnCenter" title="Center View">🎯</button>
-      <button class="icon-btn" id="btnFreeze" title="Toggle Physics Simulation">⏸️</button>
+      <button type="button" class="icon-btn active" id="btnTimeline" aria-label="Toggle install timeline scrubber" aria-pressed="true" title="Toggle Install Timeline Scrubber">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btnRefresh" aria-label="Refresh dependency scan" title="Refresh Scan (Live Server)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btnCenter" aria-label="Center and fit graph" title="Center View">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>
+      </button>
+      <button type="button" class="icon-btn" id="btnFreeze" aria-label="Pause physics simulation" title="Pause Physics Simulation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+      </button>
     </div>
   </header>
 
   <!-- Since Last Refresh Delta Banner -->
-  <div id="refreshBanner">
-    <span id="refreshBannerText">✨ Since last refresh: No changes detected</span>
-    <button class="banner-btn" id="btnWhatsNewDetails">What's New</button>
-    <button class="close-btn" id="btnCloseBanner" style="font-size: 1rem; padding: 0 4px;">&times;</button>
+  <div id="refreshBanner" role="region" aria-label="Changes since previous refresh">
+    <span id="refreshBannerText">Since last refresh: No changes detected</span>
+    <button type="button" class="banner-btn" id="btnWhatsNewDetails">What's New</button>
+    <button type="button" class="close-btn" id="btnCloseBanner" aria-label="Dismiss refresh summary">&times;</button>
   </div>
 
   <!-- What's New Changelog Panel -->
-  <div id="whatsNewPanel">
+  <aside id="whatsNewPanel" aria-label="New and changed since previous refresh">
     <div class="drawer-header">
       <div>
-        <div class="drawer-title" style="font-size: 1.05rem;">✨ New Since Previous Refresh</div>
-        <div id="whatsNewMeta" style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">-</div>
+        <h2 class="drawer-title" style="font-size: 1.05rem;">New Since Previous Refresh</h2>
+        <div id="whatsNewMeta" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">-</div>
       </div>
-      <button class="close-btn" id="btnCloseWhatsNew">&times;</button>
+      <button type="button" class="close-btn" id="btnCloseWhatsNew" aria-label="Close changelog panel">&times;</button>
     </div>
     <div id="whatsNewBody" style="display: flex; flex-direction: column; gap: 12px;"></div>
-  </div>
+  </aside>
 
   <!-- Canvas Container -->
-  <div id="graph-container"></div>
+  <main aria-label="Interactive dependency graph">
+    <div id="graph-container"></div>
+  </main>
 
   <!-- Bottom Time Scrubber -->
-  <div id="timelineBar" class="open">
+  <section id="timelineBar" class="open" aria-label="Install timeline scrubber">
     <div class="timeline-top">
       <div class="timeline-controls">
-        <button class="tl-btn" id="btnTimelinePlay" title="Animate install history">▶ Play</button>
-        <button class="tl-btn active" data-window="all">All</button>
-        <button class="tl-btn" data-window="1">24h</button>
-        <button class="tl-btn" data-window="7">7d</button>
-        <button class="tl-btn" data-window="30">30d</button>
-        <button class="tl-btn" data-window="90">90d</button>
+        <button type="button" class="tl-btn" id="btnTimelinePlay" title="Animate install history">Play</button>
+        <button type="button" class="tl-btn active" data-window="all" aria-pressed="true">All</button>
+        <button type="button" class="tl-btn" data-window="1" aria-pressed="false">24h</button>
+        <button type="button" class="tl-btn" data-window="7" aria-pressed="false">7d</button>
+        <button type="button" class="tl-btn" data-window="30" aria-pressed="false">30d</button>
+        <button type="button" class="tl-btn" data-window="90" aria-pressed="false">90d</button>
       </div>
       <div class="timeline-readout" id="timelineReadout">All time</div>
     </div>
     <div class="timeline-track-wrap">
-      <div class="timeline-dots" id="timelineDots"></div>
-      <input type="range" id="timelineSlider" min="0" max="1000" value="1000">
+      <label for="timelineSlider" class="visually-hidden">Install timeline cutoff date</label>
+      <div class="timeline-dots" id="timelineDots" aria-hidden="true"></div>
+      <input type="range" id="timelineSlider" min="0" max="1000" value="1000" aria-valuetext="All time">
     </div>
     <div class="timeline-axis">
       <span id="tlMinDate">-</span>
       <span id="tlHoverInfo" style="color: var(--primary);">Drag slider to scrub install timeline</span>
       <span id="tlMaxDate">Now</span>
     </div>
-  </div>
+  </section>
 
   <!-- Bottom Left Stats -->
-  <div class="stats-overlay">
+  <div class="stats-overlay" aria-label="Graph statistics">
     <div class="stat-item">
       <span class="val" id="statNodes">0</span>
       <span class="lbl">Nodes</span>
@@ -764,18 +911,18 @@
   </div>
 
   <!-- Bottom Center Legend -->
-  <div class="legend-overlay">
+  <div class="legend-overlay" aria-label="Status legend">
     <div class="legend-item"><span class="dot" style="background: var(--active);"></span> Active (&lt;14d)</div>
     <div class="legend-item"><span class="dot" style="background: var(--inactive);"></span> Inactive (14-30d)</div>
     <div class="legend-item"><span class="dot" style="background: var(--stale);"></span> Stale (&gt;30d)</div>
-    <div class="legend-item" style="margin-left: 8px; border-left: 1px solid var(--border); padding-left: 12px;">⚪ Node Size = Disk Footprint</div>
+    <div class="legend-item" style="margin-left: 8px; border-left: 1px solid var(--border); padding-left: 12px;">Node Size = Disk Footprint</div>
   </div>
 
   <!-- Inspector Side Drawer -->
-  <div id="drawer">
+  <aside id="drawer" aria-label="Node inspector">
     <div class="drawer-header">
-      <div class="drawer-title" id="dName">Package Name</div>
-      <button class="close-btn" id="btnCloseDrawer">&times;</button>
+      <h2 class="drawer-title" id="dName">Package Name</h2>
+      <button type="button" class="close-btn" id="btnCloseDrawer" aria-label="Close inspector drawer">&times;</button>
     </div>
 
     <div class="badge-row">
@@ -805,7 +952,7 @@
     </div>
 
     <div class="drawer-section" id="dChangesSection" style="display: none;">
-      <span class="section-lbl" style="color: #34D399;">✨ Changes Since Last Refresh</span>
+      <span class="section-lbl" style="color: #34D399;">Changes Since Last Refresh</span>
       <div class="info-card" id="dChangesBox" style="border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.06);"></div>
     </div>
 
@@ -816,24 +963,24 @@
 
     <!-- Cleanup Command (if available) -->
     <div class="drawer-section" id="dCmdSection" style="display: none;">
-      <span class="section-lbl" style="color: var(--stale);">Recommended Cleanup Command</span>
+      <span class="section-lbl" style="color: #FCA5A5;">Recommended Cleanup Command</span>
       <div class="mono-code">
         <span id="dCmdText" style="overflow: hidden; text-overflow: ellipsis;">-</span>
-        <button class="copy-btn" id="btnCopyCmd">Copy</button>
+        <button type="button" class="copy-btn" id="btnCopyCmd">Copy</button>
       </div>
     </div>
 
     <div class="drawer-section">
       <span class="section-lbl">Upstream Dependencies (Required by this)</span>
       <div class="dep-pill-list" id="dUpstream">
-        <span style="color: var(--text-muted); font-size: 0.78rem;">None</span>
+        <span style="color: var(--text-muted); font-size: 0.8125rem;">None</span>
       </div>
     </div>
 
     <div class="drawer-section">
       <span class="section-lbl">Downstream Consumers (Requires this)</span>
       <div class="dep-pill-list" id="dDownstream">
-        <span style="color: var(--text-muted); font-size: 0.78rem;">None</span>
+        <span style="color: var(--text-muted); font-size: 0.8125rem;">None</span>
       </div>
     </div>
 
@@ -841,15 +988,15 @@
     <div class="drawer-section" id="dPkgsSection" style="display: none;">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
         <span class="section-lbl" id="dPkgsTitle">Installed Packages</span>
-        <button class="tl-btn" id="btnPkgSort" style="padding: 2px 7px; font-size: 0.68rem;">Sort: Recent</button>
+        <button type="button" class="tl-btn" id="btnPkgSort">Sort: Recent</button>
       </div>
       <div id="dPkgsList" style="display: flex; flex-wrap: wrap; gap: 6px; max-height: 200px; overflow-y: auto; background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border); border-radius: 8px; padding: 10px;">
       </div>
     </div>
-  </div>
+  </aside>
 
   <!-- Toast Notification -->
-  <div id="toast">Command copied to clipboard!</div>
+  <div id="toast" role="status" aria-live="polite">Command copied to clipboard!</div>
 
   <!-- Graph Injection -->
   <script>
@@ -916,6 +1063,18 @@
     let timelineMaxTs = Infinity;
     let timelineCutoffTs = Infinity;
     let timelinePlayTimer = null;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ANIM_MS = prefersReducedMotion ? 0 : 600;
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     function showToast(msg) {
       const toast = document.getElementById('toast');
@@ -1012,17 +1171,17 @@
       .linkColor(link => link === hoverLink ? '#38BDF8' : 'rgba(255, 255, 255, 0.16)')
       .linkWidth(link => link === hoverLink ? 3.0 : 1.2)
       .linkLabel(link => {
-        const sName = typeof link.source === 'object' ? link.source.name : link.source;
-        const tName = typeof link.target === 'object' ? link.target.name : link.target;
-        const rel = link.relationship || 'Dependencies';
-        const desc = link.description || 'System dependency linkage';
+        const sName = escapeHtml(typeof link.source === 'object' ? link.source.name : link.source);
+        const tName = escapeHtml(typeof link.target === 'object' ? link.target.name : link.target);
+        const rel = escapeHtml(link.relationship || 'Dependencies');
+        const desc = escapeHtml(link.description || 'System dependency linkage');
         return `
-          <div style="background: rgba(13, 19, 32, 0.96); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 10px 14px; max-width: 320px; box-shadow: 0 10px 25px rgba(0,0,0,0.7); font-family: 'Inter', sans-serif; pointer-events: none;">
+          <div style="background: rgba(13, 19, 32, 0.96); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 8px; padding: 10px 14px; max-width: 320px; box-shadow: 0 10px 25px rgba(0,0,0,0.7); font-family: 'IBM Plex Sans', system-ui, sans-serif; pointer-events: none;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;">
               <span style="font-weight: 700; color: #F8FAFC; font-size: 0.85rem;">${sName} &rarr; ${tName}</span>
-              <span style="font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(56, 189, 248, 0.15); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.35); padding: 2px 6px; border-radius: 4px; font-weight: 600; white-space: nowrap;">${rel}</span>
+              <span style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; background: rgba(56, 189, 248, 0.15); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.35); padding: 2px 6px; border-radius: 4px; font-weight: 600; white-space: nowrap;">${rel}</span>
             </div>
-            <div style="font-size: 0.78rem; color: #CBD5E1; line-height: 1.45;">${desc}</div>
+            <div style="font-size: 0.8125rem; color: #CBD5E1; line-height: 1.45;">${desc}</div>
           </div>
         `;
       })
@@ -1107,7 +1266,7 @@
           // Big Prominent Category Heading Banner
           const headingY = y - (18 / globalScale);
           const headingFontSize = Math.max(16, Math.min(34, 22 / globalScale));
-          ctx.font = `800 ${headingFontSize}px 'Inter', sans-serif`;
+          ctx.font = `800 ${headingFontSize}px 'IBM Plex Sans', sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
 
@@ -1146,14 +1305,15 @@
         ctx.lineWidth = (isSelected ? 3 : 1.8) / globalScale;
         ctx.stroke();
 
-        // 1b. Radar Ping Ring for New / Updated nodes since previous refresh
+        // 1b. Radar Ring for New / Updated nodes since previous refresh (static when reduced motion is preferred)
         if (node.change_status === 'new' || node.change_status === 'updated') {
-          const pulsePhase = (Date.now() % 1800) / 1800;
+          const pulsePhase = prefersReducedMotion ? 0.35 : ((Date.now() % 1800) / 1800);
           const pingRadius = baseRadius + 4 + pulsePhase * (node.change_status === 'new' ? 8 : 5);
           ctx.save();
           ctx.beginPath();
           ctx.arc(node.x, node.y, pingRadius, 0, 2 * Math.PI, false);
-          ctx.strokeStyle = node.change_status === 'new' ? `rgba(16, 185, 129, ${0.85 * (1 - pulsePhase)})` : `rgba(56, 189, 248, ${0.7 * (1 - pulsePhase)})`;
+          const alpha = prefersReducedMotion ? 0.85 : (node.change_status === 'new' ? 0.85 * (1 - pulsePhase) : 0.7 * (1 - pulsePhase));
+          ctx.strokeStyle = node.change_status === 'new' ? `rgba(16, 185, 129, ${alpha})` : `rgba(56, 189, 248, ${alpha})`;
           ctx.lineWidth = 2.0 / globalScale;
           if (node.change_status === 'updated') {
             ctx.setLineDash([4 / globalScale, 3 / globalScale]);
@@ -1175,7 +1335,7 @@
           const bFontPx = Math.max(9, Math.min(12, 10 / Math.max(0.5, globalScale * 0.7)));
           const bWorldFont = bFontPx / globalScale;
           ctx.save();
-          ctx.font = `700 ${bWorldFont}px 'Inter', sans-serif`;
+          ctx.font = `700 ${bWorldFont}px 'IBM Plex Sans', sans-serif`;
           const bm = ctx.measureText(badgeText);
           const bpX = 4 / globalScale;
           const bpY = 1.5 / globalScale;
@@ -1208,7 +1368,7 @@
           const worldFontSize = screenPx / globalScale;
 
           ctx.save();
-          ctx.font = `${isSelected ? '700' : '600'} ${worldFontSize}px 'Inter', sans-serif`;
+          ctx.font = `${isSelected ? '700' : '600'} ${worldFontSize}px 'IBM Plex Sans', sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'top';
 
@@ -1237,7 +1397,7 @@
             const subLabel = node.size_human && node.size_human !== '-' ? `${node.size_human} • ${node.type}` : node.type;
             const subScreenPx = Math.max(9, screenPx * 0.8);
             const subWorldFontSize = subScreenPx / globalScale;
-            ctx.font = `400 ${subWorldFontSize}px 'Inter', sans-serif`;
+            ctx.font = `400 ${subWorldFontSize}px 'IBM Plex Sans', sans-serif`;
             const subY = textY + worldFontSize + (3 / globalScale);
 
             const subMetrics = ctx.measureText(subLabel);
@@ -1283,7 +1443,7 @@
 
       sortedPkgs.forEach(p => {
         const pill = document.createElement('span');
-        pill.style.cssText = 'font-size: 0.72rem; padding: 3px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); color: #E2E8F0; font-family: "Fira Code", monospace;';
+        pill.style.cssText = 'font-size: 0.75rem; padding: 3px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2); color: #E2E8F0; font-family: "JetBrains Mono", monospace;';
         if (p.change_status === 'new') pill.classList.add('pkg-pill-new');
         else if (p.change_status === 'upgraded') pill.classList.add('pkg-pill-upgraded');
         const tag = p.change_status === 'new' ? 'NEW ' : (p.change_status === 'upgraded' ? '↑ ' : '');
@@ -1297,8 +1457,8 @@
     // Node Selection & Drawer Logic
     function selectNode(node) {
       selectedNode = node;
-      Graph.centerAt(node.x, node.y, 600);
-      Graph.zoom(1.8, 600);
+      Graph.centerAt(node.x, node.y, ANIM_MS);
+      Graph.zoom(1.8, ANIM_MS);
 
       // Populate Drawer
       document.getElementById('dName').innerText = node.name;
@@ -1480,40 +1640,50 @@
           selectedCategories.clear();
           selectedCategories.add('all');
           document.querySelectorAll('.filter-btn').forEach(b => {
-            if (b.dataset.filter !== 'stale' && b.dataset.filter !== 'new') b.classList.remove('active');
+            if (b.dataset.filter !== 'stale' && b.dataset.filter !== 'new') {
+              b.classList.remove('active');
+              b.setAttribute('aria-pressed', 'false');
+            }
           });
           allBtn.classList.add('active');
+          allBtn.setAttribute('aria-pressed', 'true');
         } else if (filterVal === 'stale') {
           // Toggle Stale Only independently
           isStaleOnly = !isStaleOnly;
           staleBtn.classList.toggle('active', isStaleOnly);
+          staleBtn.setAttribute('aria-pressed', String(isStaleOnly));
         } else if (filterVal === 'new') {
           isNewOnly = !isNewOnly;
           newBtn.classList.toggle('active', isNewOnly);
+          newBtn.setAttribute('aria-pressed', String(isNewOnly));
         } else {
           // Toggle individual Category in Multi-Select Set
           if (selectedCategories.has('all')) {
             selectedCategories.delete('all');
             allBtn.classList.remove('active');
+            allBtn.setAttribute('aria-pressed', 'false');
           }
 
           if (selectedCategories.has(filterVal)) {
             selectedCategories.delete(filterVal);
             btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', 'false');
           } else {
             selectedCategories.add(filterVal);
             btn.classList.add('active');
+            btn.setAttribute('aria-pressed', 'true');
           }
 
           // If all individual categories were toggled off, fallback to "all"
           if (selectedCategories.size === 0) {
             selectedCategories.add('all');
             allBtn.classList.add('active');
+            allBtn.setAttribute('aria-pressed', 'true');
           }
         }
 
         Graph.graphData(getFilteredData());
-        setTimeout(() => Graph.zoomToFit(600, 60), 80);
+        setTimeout(() => Graph.zoomToFit(ANIM_MS, 60), 80);
       };
     });
 
@@ -1530,7 +1700,7 @@
       const changedNodesCount = RAW_GRAPH_DATA.nodes.filter(n => n.change_status && n.change_status !== 'unchanged').length;
       const newBtn = document.getElementById('btnFilterNew');
       if (newBtn) {
-        newBtn.innerText = `✨ New (${changedNodesCount})`;
+        newBtn.innerText = `New (${changedNodesCount})`;
         newBtn.classList.toggle('has-changes', changedNodesCount > 0);
       }
 
@@ -1540,9 +1710,9 @@
         const hasAny = (rd.added_count || 0) + (rd.updated_count || 0) + (rd.removed_count || 0) > 0;
         const prevLabel = rd.previous_refresh_at ? `Since ${rd.previous_refresh_at}` : 'Since previous refresh';
         if (hasAny) {
-          bannerTxt.innerText = `✨ ${prevLabel}: +${rd.added_count || 0} new · ~${rd.updated_count || 0} updated · -${rd.removed_count || 0} removed · +${rd.new_packages_count || 0} pkgs (${rd.net_storage_human || '0 B'})`;
+          bannerTxt.innerText = `${prevLabel}: +${rd.added_count || 0} new · ~${rd.updated_count || 0} updated · -${rd.removed_count || 0} removed · +${rd.new_packages_count || 0} pkgs (${rd.net_storage_human || '0 B'})`;
         } else {
-          bannerTxt.innerText = `✅ ${prevLabel}: Environment unchanged`;
+          bannerTxt.innerText = `${prevLabel}: Environment unchanged`;
         }
         banner.classList.add('visible');
       } else {
@@ -1571,7 +1741,7 @@
         bodyEl.appendChild(sec);
       };
 
-      addSection('🟢 Newly Downloaded / Added Nodes', rd.added_nodes || [], (a) => {
+      addSection('Newly Downloaded / Added Nodes', rd.added_nodes || [], (a) => {
         const row = document.createElement('div');
         row.className = 'delta-item';
         const left = document.createElement('span');
@@ -1589,7 +1759,7 @@
         return row;
       });
 
-      addSection('📦 Newly Installed Packages', (rd.new_packages || []).slice(0, 30), (p) => {
+      addSection('Newly Installed Packages', (rd.new_packages || []).slice(0, 30), (p) => {
         const row = document.createElement('div');
         row.className = 'delta-item';
         const left = document.createElement('span');
@@ -1606,7 +1776,7 @@
         return row;
       });
 
-      addSection('⬆️ Upgraded Packages', (rd.upgraded_packages || []).slice(0, 20), (u) => {
+      addSection('Upgraded Packages', (rd.upgraded_packages || []).slice(0, 20), (u) => {
         const row = document.createElement('div');
         row.className = 'delta-item';
         const left = document.createElement('span');
@@ -1623,7 +1793,7 @@
         return row;
       });
 
-      addSection('🔴 Removed Since Last Refresh', rd.removed_nodes || [], (r) => {
+      addSection('Removed Since Last Refresh', rd.removed_nodes || [], (r) => {
         const row = document.createElement('div');
         row.className = 'delta-item';
         row.style.cursor = 'default';
@@ -1695,7 +1865,14 @@
       const readout = document.getElementById('timelineReadout');
       const hoverInfo = document.getElementById('tlHoverInfo');
 
+      function syncSliderVars() {
+        slider.style.setProperty('--attr-min', slider.min || 0);
+        slider.style.setProperty('--attr-max', slider.max || 1000);
+        slider.style.setProperty('--control-value', slider.value);
+      }
+
       function applyTimelineState() {
+        syncSliderVars();
         const val = Number(slider.value);
         const nowSec = Math.floor(Date.now() / 1000);
         timelineMinTs = timelineWindowDays === 'all' ? 0 : (nowSec - Number(timelineWindowDays) * 86400);
@@ -1713,7 +1890,9 @@
         const totalAll = RAW_GRAPH_DATA.nodes.length;
         const winLabel = timelineWindowDays === 'all' ? 'All time' : `Last ${timelineWindowDays}d`;
         const cutoffLabel = timelineCutoffTs === Infinity ? 'Now' : fmtShortDate(timelineCutoffTs);
-        readout.innerText = `${winLabel} → ${cutoffLabel} (${filtered.nodes.length}/${totalAll})`;
+        const readoutStr = `${winLabel} → ${cutoffLabel} (${filtered.nodes.length}/${totalAll})`;
+        readout.innerText = readoutStr;
+        slider.setAttribute('aria-valuetext', readoutStr);
 
         const nearby = events.filter(e => Math.abs(e.ts - (timelineCutoffTs === Infinity ? maxTs : timelineCutoffTs)) < effectiveSpan * 0.04);
         if (nearby.length > 0 && val < 1000) {
@@ -1727,8 +1906,12 @@
 
       document.querySelectorAll('#timelineBar .tl-btn[data-window]').forEach(btn => {
         btn.onclick = () => {
-          document.querySelectorAll('#timelineBar .tl-btn[data-window]').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('#timelineBar .tl-btn[data-window]').forEach(b => {
+            b.classList.remove('active');
+            b.setAttribute('aria-pressed', 'false');
+          });
           btn.classList.add('active');
+          btn.setAttribute('aria-pressed', 'true');
           timelineWindowDays = btn.dataset.window;
           slider.value = '1000';
           applyTimelineState();
@@ -1740,11 +1923,11 @@
         if (timelinePlayTimer) {
           clearInterval(timelinePlayTimer);
           timelinePlayTimer = null;
-          playBtn.innerText = '▶ Play';
+          playBtn.innerText = 'Play';
           return;
         }
         if (Number(slider.value) >= 1000) slider.value = '0';
-        playBtn.innerText = '⏸ Pause';
+        playBtn.innerText = 'Pause';
         timelinePlayTimer = setInterval(() => {
           const next = Math.min(1000, Number(slider.value) + 25);
           slider.value = String(next);
@@ -1752,7 +1935,7 @@
           if (next >= 1000) {
             clearInterval(timelinePlayTimer);
             timelinePlayTimer = null;
-            playBtn.innerText = '▶ Play';
+            playBtn.innerText = 'Play';
           }
         }, 180);
       };
@@ -1764,8 +1947,14 @@
       const bar = document.getElementById('timelineBar');
       const btn = document.getElementById('btnTimeline');
       bar.classList.toggle('open');
-      btn.classList.toggle('active', bar.classList.contains('open'));
+      const isOpen = bar.classList.contains('open');
+      btn.classList.toggle('active', isOpen);
+      btn.setAttribute('aria-pressed', String(isOpen));
     };
+
+    const REFRESH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>';
+    const PAUSE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+    const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
 
     document.getElementById('btnRefresh').onclick = async () => {
       if (window.location.protocol === 'file:') {
@@ -1773,7 +1962,8 @@
         return;
       }
       const btn = document.getElementById('btnRefresh');
-      btn.innerText = '⏳';
+      btn.disabled = true;
+      btn.setAttribute('aria-busy', 'true');
       try {
         const resp = await fetch('/api/refresh', { method: 'POST' });
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -1782,11 +1972,13 @@
         renderRefreshUI();
         initTimeline();
         const rd = (newGraph.metadata && newGraph.metadata.refresh_diff) || {};
-        showToast(`✅ Refreshed: +${rd.added_count || 0} new, ~${rd.updated_count || 0} updated, +${rd.new_packages_count || 0} pkgs`);
+        showToast(`Refreshed: +${rd.added_count || 0} new, ~${rd.updated_count || 0} updated, +${rd.new_packages_count || 0} pkgs`);
       } catch (err) {
         showToast('Refresh failed (live server required)');
       } finally {
-        btn.innerText = '🔄';
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+        btn.innerHTML = REFRESH_SVG;
       }
     };
 
@@ -1813,7 +2005,7 @@
 
     // Center & Freeze Buttons
     document.getElementById('btnCenter').onclick = () => {
-      Graph.zoomToFit(600, 40);
+      Graph.zoomToFit(ANIM_MS, 40);
     };
 
     const btnFreeze = document.getElementById('btnFreeze');
@@ -1821,12 +2013,14 @@
       isPhysicsFrozen = !isPhysicsFrozen;
       if (isPhysicsFrozen) {
         Graph.pauseAnimation();
-        btnFreeze.innerText = '▶️';
+        btnFreeze.innerHTML = PLAY_SVG;
         btnFreeze.title = 'Resume Physics';
+        btnFreeze.setAttribute('aria-label', 'Resume physics simulation');
       } else {
         Graph.resumeAnimation();
-        btnFreeze.innerText = '⏸️';
+        btnFreeze.innerHTML = PAUSE_SVG;
         btnFreeze.title = 'Pause Physics';
+        btnFreeze.setAttribute('aria-label', 'Pause physics simulation');
       }
     };
 
@@ -1840,7 +2034,7 @@
 
     // Auto-fit after stabilization
     setTimeout(() => {
-      Graph.zoomToFit(800, 50);
+      Graph.zoomToFit(ANIM_MS, 50);
     }, 1200);
   </script>
 </body>

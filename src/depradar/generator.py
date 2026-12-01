@@ -10,7 +10,12 @@ def generate_html(graph_data: GraphData, output_path: Path) -> Path:
         raise FileNotFoundError(f"Template not found at {template_file}")
 
     template_content = template_file.read_text(encoding="utf-8")
-    json_str = json.dumps(graph_data.to_dict(), indent=2)
+    # Escape HTML-significant characters so embedded JSON cannot break out of <script>
+    json_str = (
+        json.dumps(graph_data.to_dict(), indent=2)
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+    )
 
     rendered = template_content.replace("/* __GRAPH_DATA__ */ { \"nodes\": [], \"links\": [], \"metadata\": {} }", json_str)
     
